@@ -211,6 +211,10 @@ export default function SalesReport({ ctx }) {
 
   const change = R.prevTotal ? (R.total - R.prevTotal) / Math.abs(R.prevTotal) * 100 : null;
   const top = R.rows[0];
+  // A login/brand that groups several Tally lines (e.g. Baskin Robbins = Baskin Robbins + TBC) shows the group
+  // total in the headline, so say which lines are included. Lines themselves stay exactly as in Sales Trend.
+  const multi = ctx.brandName && ctx.brandName !== 'All brands' && R.rows.length > 1;
+  const inclLines = multi ? R.rows.map((g) => g.name).filter((n) => n !== ctx.brandName).join(' + ') : '';
   const top10 = R.rows.slice(0, 10);
   const topMax = Math.max(1, ...top10.map((g) => g.total));
   const heat = (v) => (v > 0 ? `rgba(94,106,210,${(0.06 + 0.34 * v / R.maxCell).toFixed(3)})` : v < 0 ? 'rgba(242,153,74,0.12)' : 'transparent');
@@ -221,13 +225,13 @@ export default function SalesReport({ ctx }) {
 
       <section className="kpis">
         <div className="card kpi glow">
-          <span className="lbl">{mLabel} sales</span>
+          <span className="lbl">{mLabel} sales{multi && inclLines ? ` · ${ctx.brandName} (incl. ${inclLines})` : ''}</span>
           <span className="val"><Count v={rs(R.total)} /></span>
           {change === null ? <span className="sub">No data for {monthLabel(shiftMonth(month, -1))}</span> :
             <span className="sub"><span className={change >= 0 ? 'pos' : 'neg'} style={{ fontWeight: 600 }}>{change >= 0 ? '↑' : '↓'} {Math.abs(change).toFixed(1)}%</span> vs {monthLabel(shiftMonth(month, -1))} (full month)</span>}
         </div>
         <div className="card kpi"><span className="lbl">Best week</span><span className="val">Week {R.bestWeek}</span><span className="sub">{wkLabel(R.bestWeek)} · {rs(R.weekTotals[R.bestWeek])}</span></div>
-        <div className="card kpi"><span className="lbl">Top brand</span><span style={{ fontSize: 17, fontWeight: 600 }}>{top.name}</span><span className="sub">{rs(top.total)} · {R.total ? (top.total / R.total * 100).toFixed(1) : 0}% of sales</span></div>
+        <div className="card kpi"><span className="lbl">{multi ? 'Top line' : 'Top brand'}</span><span style={{ fontSize: 17, fontWeight: 600 }}>{top.name}</span><span className="sub">{rs(top.total)} · {R.total ? (top.total / R.total * 100).toFixed(1) : 0}% of sales</span></div>
         <div className="card kpi"><span className="lbl">Okhla · Gurgaon</span><span style={{ fontSize: 17, fontWeight: 600 }}>{R.total ? (R.okhla / R.total * 100).toFixed(0) : 0}% · {R.total ? (R.gurgaon / R.total * 100).toFixed(0) : 0}%</span><span className="sub">{rs(R.okhla)} · {rs(R.gurgaon)}</span></div>
       </section>
 
@@ -301,7 +305,7 @@ export default function SalesReport({ ctx }) {
           </div>
         </div>
         <div className="card">
-          <div className="card-h"><h2>Top brands</h2><span className="sub">{mLabel}</span></div>
+          <div className="card-h"><h2>{multi ? 'Top lines' : 'Top brands'}</h2><span className="sub">{mLabel}</span></div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {top10.map((g, i) => (
               <div key={g.name} style={{ display: 'flex', flexDirection: 'column', gap: 6, animation: `rise .5s var(--ease) ${0.15 + i * 0.05}s both` }}>
