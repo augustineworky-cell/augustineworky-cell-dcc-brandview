@@ -6,6 +6,9 @@ import { useLoad, LoadingCard, Empty, ErrorState, Icon, Count } from '../compone
 import { Freshness } from '../components/SyncInfo.jsx';
 import { trackDownload } from '../components/DownloadProgress.jsx';
 
+// PLUCK BIBLE Google Sheet (must be shared as "Anyone with the link: Viewer"). Export = all tabs as .xlsx, live data.
+const PLUCK_BIBLE_XLSX = 'https://docs.google.com/spreadsheets/d/1zhgJTbP5kq-PNnnNgae-CQVCQIptYfT6SC4IyedWioo/export?format=xlsx';
+
 /*
  * PO & Appointments: the PO appointment sheet, synced into the database every 10 minutes in office hours.
  * Brand logins see only their own brand's POs (row level security); admins can pick a brand.
@@ -86,6 +89,15 @@ export default function Appointments({ ctx }) {
 
   const [dlBusy, setDlBusy] = useState(false);
   async function download() {
+    // Pluckk: download the live PLUCK BIBLE Google Sheet directly (always current, no sync needed).
+    // Every other brand keeps the Excel built from the database.
+    if (ctx.brandName === 'Pluckk') {
+      logActivity('export', { page: 'po-appointments', source: 'pluckk-bible' });
+      const a = document.createElement('a');
+      a.href = PLUCK_BIBLE_XLSX; a.target = '_blank'; a.rel = 'noopener';
+      document.body.appendChild(a); a.click(); a.remove();
+      return;
+    }
     setDlBusy(true);
     await trackDownload('PO & Appointments', async (job) => {
       job.step('load', 'Loading every PO line (Open + Closed, Delhi + Gurgaon)');
