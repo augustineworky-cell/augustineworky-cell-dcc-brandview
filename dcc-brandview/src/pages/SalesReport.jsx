@@ -399,9 +399,12 @@ function DaysReport({ ctx, wloc, measure, measureLabel }) {
     }
     const rows = Object.values(g).sort((a, b) => b.total - a.total);
     const sum = (f) => rows.reduce((s, r) => s + f(r), 0);
-    return { days, rows, total: sum((r) => r.total), okhla: sum((r) => r.okhla), gurgaon: sum((r) => r.gurgaon),
+    // Sales Trend logic: a login that groups several lines (Baskin Robbins = Baskin Robbins + TBC) shows its main line in the cards
+    const multi = ctx.brandName && ctx.brandName !== 'All brands' && rows.length > 1;
+    const primary = multi ? (rows.find((r) => r.name === ctx.brandName) || rows[0]) : null;
+    return { days, rows, primary, total: sum((r) => r.total), okhla: sum((r) => r.okhla), gurgaon: sum((r) => r.gurgaon),
       dayTot: Object.fromEntries(days.map((d) => [d, sum((r) => r.d[d] || 0)])), bills: new Set(data.map((l) => l.document_no)).size };
-  }, [data, from, to, measure, bad]);
+  }, [data, from, to, measure, bad, ctx.brandName]);
   const label = from === to ? fmtD(from) : `${fmtD(from)} – ${fmtD(to)}`;
 
   return (
@@ -426,16 +429,16 @@ function DaysReport({ ctx, wloc, measure, measureLabel }) {
         : !D.rows.length ? <Empty title={`No sales on ${label}`} text="Bills for today show up after the sheet syncs (every 30 min, 9 AM to 8:30 PM)." />
         : <>
           <div className="kpis" style={{ marginBottom: 14 }}>
-            <div className="card kpi"><span className="lbl">Sales · {label}</span><span className="val"><Count v={rs(D.total)} /></span><span className="sub">{inr(D.bills)} bills</span></div>
-            <div className="card kpi"><span className="lbl">Okhla (Delhi)</span><span className="val">{rs(D.okhla)}</span><span className="sub">{D.total ? (D.okhla / D.total * 100).toFixed(0) : 0}% of sales</span></div>
-            <div className="card kpi"><span className="lbl">Gurgaon (Haryana)</span><span className="val">{rs(D.gurgaon)}</span><span className="sub">{D.total ? (D.gurgaon / D.total * 100).toFixed(0) : 0}% of sales</span></div>
+            <div className="card kpi"><span className="lbl">Sales · {label}{D.primary ? ` · ${D.primary.name}` : ''}</span><span className="val"><Count v={rs(D.primary ? D.primary.total : D.total)} /></span><span className="sub">{inr(D.primary ? D.primary.bills.size : D.bills)} bills{D.primary ? ` · other lines ${rs(D.total - D.primary.total)} · all lines ${rs(D.total)}` : ''}</span></div>
+            <div className="card kpi"><span className="lbl">Okhla (Delhi)</span><span className="val">{rs(D.primary ? D.primary.okhla : D.okhla)}</span><span className="sub">{(D.primary ? D.primary.total : D.total) ? ((D.primary ? D.primary.okhla : D.okhla) / (D.primary ? D.primary.total : D.total) * 100).toFixed(0) : 0}% of sales</span></div>
+            <div className="card kpi"><span className="lbl">Gurgaon (Haryana)</span><span className="val">{rs(D.primary ? D.primary.gurgaon : D.gurgaon)}</span><span className="sub">{(D.primary ? D.primary.total : D.total) ? ((D.primary ? D.primary.gurgaon : D.gurgaon) / (D.primary ? D.primary.total : D.total) * 100).toFixed(0) : 0}% of sales</span></div>
           </div>
           <div className="tblwrap">
             <table className="tbl" style={{ minWidth: 560 + D.days.length * 90 }}>
               <thead><tr><th>Brand</th><th className="r">Total</th><th className="r">Okhla</th><th className="r">Gurgaon</th>{D.days.length > 1 && D.days.map((d) => <th key={d} className="r">{fmtD(d)}</th>)}</tr></thead>
               <tbody>
                 <tr style={{ background: 'var(--card-2)' }}>
-                  <td style={{ fontWeight: 700 }}>Total</td>
+                  <td style={{ fontWeight: 700 }}>{D.primary ? 'All lines' : 'Total'}</td>
                   <td className="r" style={{ fontWeight: 700 }}>{rs(D.total)}</td>
                   <td className="r" style={{ fontWeight: 700 }}>{rs(D.okhla)}</td>
                   <td className="r" style={{ fontWeight: 700 }}>{rs(D.gurgaon)}</td>
