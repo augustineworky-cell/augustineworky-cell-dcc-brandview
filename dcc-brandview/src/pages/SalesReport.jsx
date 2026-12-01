@@ -86,6 +86,8 @@ export default function SalesReport({ ctx }) {
     const okhla = rows.reduce((s, g) => s + g.okhla, 0);
     const gurgaon = rows.reduce((s, g) => s + g.gurgaon, 0);
     const prevTotal = prev.reduce((s, r) => s + val(r), 0);
+    const prevByLine = {};
+    for (const r of prev) prevByLine[r.item_group] = (prevByLine[r.item_group] || 0) + val(r);
     const maxCell = Math.max(1, ...rows.flatMap((g) => weekNums.map((w) => g.weeks[w] || 0)));
     const bestWeek = weekNums.reduce((b, w) => (weekTotals[w] > (weekTotals[b] || -Infinity) ? w : b), weekNums[0]);
 
@@ -102,7 +104,7 @@ export default function SalesReport({ ctx }) {
     const monthTotals = Object.fromEntries(months.map((m) => [m, trend.reduce((s, g) => s + (g.m[m] || 0), 0)]));
     const shownMonths = months.filter((m) => monthTotals[m] !== 0 || m === month);
 
-    return { rows, weeks, weekNums, weekTotals, weekGrand, total, okhla, gurgaon, prevTotal, maxCell, bestWeek, color, trend, monthTotals, shownMonths };
+    return { rows, weeks, weekNums, weekTotals, weekGrand, total, okhla, gurgaon, prevTotal, prevByLine, maxCell, bestWeek, color, trend, monthTotals, shownMonths };
   }, [data, month, measure, wloc, brandColor]);
 
   const mLabel = monthLabel(month);
@@ -209,12 +211,20 @@ export default function SalesReport({ ctx }) {
   if (error) return <main className="page">{head}<div className="card"><ErrorState message={error} onRetry={reload} /></div></main>;
   if (!R.rows.length) return <main className="page">{head}<div className="card"><Empty title={`No sales in ${mLabel}${wloc ? ' · ' + wloc : ''}`} text="Pick another month or warehouse above." /></div><DaysReport ctx={ctx} wloc={wloc} measure={measure} measureLabel={measureLabel} />{dl}</main>;
 
-  const change = R.prevTotal ? (R.total - R.prevTotal) / Math.abs(R.prevTotal) * 100 : null;
   const top = R.rows[0];
-  // A login/brand that groups several Tally lines (e.g. Baskin Robbins = Baskin Robbins + TBC) shows the group
-  // total in the headline, so say which lines are included. Lines themselves stay exactly as in Sales Trend.
+  // Sales Trend logic: every Tally line is its own number. A login that groups several lines (e.g. Baskin Robbins =
+  // Baskin Robbins + TBC) gets its main line (the one named like the brand, else the biggest) in the headline cards,
+  // and the other lines in a separate card. Tables and charts below always list every line separately.
   const multi = ctx.brandName && ctx.brandName !== 'All brands' && R.rows.length > 1;
-  const inclLines = multi ? R.rows.map((g) => g.name).filter((n) => n !== ctx.brandName).join(' + ') : '';
+  const primary = multi ? (R.rows.find((g) => g.name === ctx.brandName) || R.rows[0]) : null;
+  const others = multi ? R.rows.filter((g) => g !== primary) : [];
+  const hTotal = primary ? primary.total : R.total;
+  const hPrev = primary ? (R.prevByLine[primary.name] || 0) : R.prevTotal;
+  const hOkhla = primary ? primary.okhla : R.okhla;
+  const hGurgaon = primary ? primary.gurgaon : R.gurgaon;
+  const hWeek = (w) => (primary ? (primary.weeks[w] || 0) : R.weekTotals[w] || 0);
+  const hBestWeek = primary ? R.weekNums.reduce((b, w) => (hWeek(w) > hWeek(b) ? w : b), R.weekNums[0]) : R.bestWeek;
+  const change = hPrev ? (hTotal - hPrev) / Math.abs(hPrev) * 100 : null;
   const top10 = R.rows.slice(0, 10);
   const topMax = Math.max(1, ...top10.map((g) => g.total));
   const heat = (v) => (v > 0 ? `rgba(94,106,210,${(0.06 + 0.34 * v / R.maxCell).toFixed(3)})` : v < 0 ? 'rgba(242,153,74,0.12)' : 'transparent');
@@ -225,14 +235,18 @@ export default function SalesReport({ ctx }) {
 
       <section className="kpis">
         <div className="card kpi glow">
-          <span className="lbl">{mLabel} sales{multi && inclLines ? ` · ${ctx.brandName} (incl. ${inclLines})` : ''}</span>
-          <span className="val"><Count v={rs(R.total)} /></span>
+          <span className="lbl">{mLabel} sales{primary ? ` · ${primary.name}` : ''}</span>
+          <span className="val"><Count v={rs(hTotal)} /></span>
           {change === null ? <span className="sub">No data for {monthLabel(shiftMonth(month, -1))}</span> :
             <span className="sub"><span className={change >= 0 ? 'pos' : 'neg'} style={{ fontWeight: 600 }}>{change >= 0 ? '↑' : '↓'} {Math.abs(change).toFixed(1)}%</span> vs {monthLabel(shiftMonth(month, -1))} (full month)</span>}
         </div>
-        <div className="card kpi"><span className="lbl">Best week</span><span className="val">Week {R.bestWeek}</span><span className="sub">{wkLabel(R.bestWeek)} · {rs(R.weekTotals[R.bestWeek])}</span></div>
-        <div className="card kpi"><span className="lbl">{multi ? 'Top line' : 'Top brand'}</span><span style={{ fontSize: 17, fontWeight: 600 }}>{top.name}</span><span className="sub">{rs(top.total)} · {R.total ? (top.total / R.total * 100).toFixed(1) : 0}% of sales</span></div>
-        <div className="card kpi"><span className="lbl">Okhla · Gurgaon</span><span style={{ fontSize: 17, fontWeight: 600 }}>{R.total ? (R.okhla / R.total * 100).toFixed(0) : 0}% · {R.total ? (R.gurgaon / R.total * 100).toFixed(0) : 0}%</span><span className="sub">{rs(R.okhla)} · {rs(R.gurgaon)}</span></div>
+        <div className="card kpi"><span className="lbl">Best week</span><span className="val">Week {hBestWeek}</span><span className="sub">{wkLabel(hBestWeek)} · {rs(hWeek(hBestWeek))}</span></div>
+        {multi ? (
+          <div className="card kpi"><span className="lbl">Other lines in this login</span><span style={{ fontSize: 17, fontWeight: 600 }}>{others.map((g) => g.name).join(' + ')}</span><span className="sub">{others.map((g) => `${g.name} ${rs(g.total)}`).join(' · ')} · All lines {rs(R.total)}</span></div>
+        ) : (
+          <div className="card kpi"><span className="lbl">Top brand</span><span style={{ fontSize: 17, fontWeight: 600 }}>{top.name}</span><span className="sub">{rs(top.total)} · {R.total ? (top.total / R.total * 100).toFixed(1) : 0}% of sales</span></div>
+        )}
+        <div className="card kpi"><span className="lbl">Okhla · Gurgaon</span><span style={{ fontSize: 17, fontWeight: 600 }}>{hTotal ? (hOkhla / hTotal * 100).toFixed(0) : 0}% · {hTotal ? (hGurgaon / hTotal * 100).toFixed(0) : 0}%</span><span className="sub">{rs(hOkhla)} · {rs(hGurgaon)}</span></div>
       </section>
 
       <DaysReport ctx={ctx} wloc={wloc} measure={measure} measureLabel={measureLabel} />
