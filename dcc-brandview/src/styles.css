@@ -777,3 +777,14 @@ button.brandchip:hover { border-color: rgba(94,106,210,0.5); }
 .dlp-steps .done { color: #3f9f70; }
 .dlp-time { margin-left: auto; font-variant-numeric: tabular-nums; }
 @media (prefers-reduced-motion: reduce) { .dlp, .dlp::before, .dlp-arrow, .dlp-bar i::after, .dlp-check { animation: none !important; stroke-dashoffset: 0; } }
+
+/* ---- PO & Appointments: fix tag collision with Invoices square .tag + polish ---- */
+.po-tags .tag { width: auto; height: auto; flex: none; display: inline-flex; align-items: center; justify-content: flex-start; border-radius: 999px; font-size: 11.5px; font-weight: 500; line-height: 1.35; padding: 3px 10px; }
+.po-tags { gap: 6px 6px; margin-top: 10px; }
+.pocard { border-radius: 16px; }
+.pohead { padding: 16px 20px; gap: 22px; }
+.po-title { font-size: 15px; letter-spacing: -0.01em; }
+.po-sub { font-size: 12.5px; }
+.po-nums b { font-size: 16px; }
+.po-prog .bar { height: 6px; border-radius: 999px; }
+.po-prog .bar i { border-radius: 999px; }
