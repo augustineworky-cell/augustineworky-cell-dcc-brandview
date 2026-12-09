@@ -6,7 +6,7 @@ const CSS = `
 .ov-hero-l h2{margin:6px 0 0;font-size:clamp(18px,2.4vw,26px);line-height:1.2;font-weight:500;color:#14243A}
 .ov-hero-img{position:absolute;right:210px;bottom:0;height:92%;max-height:176px;width:auto;z-index:1}
 .ov-think{position:absolute;right:358px;top:6px;width:204px;height:114px;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.25;color:#14243A;z-index:2;animation:ovf 7s ease-in-out infinite}
-.ov-think span{position:relative;z-index:1;padding:4px 12px 12px}
+.ov-think span{position:relative;z-index:1;display:block;max-width:138px;padding:0 0 12px;text-wrap:balance;font-size:14px;line-height:1.3}
 .ov-cloud{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 5px 12px rgba(70,110,165,.28))}
 .ov-c-fill{fill:#fff}
 .ov-c-ring{fill:none;stroke:url(#ovg);stroke-width:3;stroke-linecap:round;stroke-dasharray:26 74;animation:ovs 3.8s linear infinite}
