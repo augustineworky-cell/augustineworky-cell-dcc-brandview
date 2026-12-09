@@ -86,6 +86,13 @@ const CSS = `
 .dp-k .v[style]{color:#101828!important}
 .dp-k:hover{transform:translateY(-2px);box-shadow:0 12px 24px -16px rgba(16,24,40,.28)}
 .dp-k{transition:transform .2s,box-shadow .2s}
+
+/* mono */
+.dp-red{border-left-color:#475467}.dp-amb{border-left-color:#98A2B3}.dp-grn{border-left-color:#D0D5DD}.dp-gry{border-left-color:#E4E7EC}
+.dp-tg.r{color:#101828;font-weight:600}.dp-tg.w{color:#344054}.dp-tg.g{color:#475467}
+.dp-pill.r{color:#101828;font-weight:600}
+.dp-chip.red{color:#101828;border-color:#D0D5DD}
+.dp-live{background:#F4F5F7;color:#344054;border-color:#E4E7EC}
 `;
 
 const Ic = ({ d, s = 14 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
