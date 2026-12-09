@@ -5,11 +5,17 @@ const CSS = `
 .ov-hero-k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#3C4F66}
 .ov-hero-l h2{margin:6px 0 0;font-size:clamp(18px,2.4vw,26px);line-height:1.2;font-weight:500;color:#14243A}
 .ov-hero-img{position:absolute;right:210px;bottom:0;height:92%;max-height:176px;width:auto;z-index:1}
-.ov-think{position:absolute;right:372px;top:14px;width:178px;padding:12px 14px;background:#fff;border-radius:40px;text-align:center;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.25;color:#14243A;box-shadow:0 2px 12px rgba(70,110,165,.25);z-index:2;animation:ovf 7s ease-in-out infinite}
+.ov-think{position:absolute;right:358px;top:6px;width:204px;height:114px;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.25;color:#14243A;z-index:2;animation:ovf 7s ease-in-out infinite}
+.ov-think span{position:relative;z-index:1;padding:4px 12px 12px}
+.ov-cloud{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 5px 12px rgba(70,110,165,.28))}
+.ov-c-fill{fill:#fff}
+.ov-c-ring{fill:none;stroke:url(#ovg);stroke-width:3;stroke-linecap:round;stroke-dasharray:26 74;animation:ovs 3.8s linear infinite}
+.ov-c-glow{fill:none;stroke:url(#ovg);stroke-width:7;stroke-linecap:round;stroke-dasharray:26 74;opacity:.28;filter:blur(3px);animation:ovs 3.8s linear infinite}
+@keyframes ovs{to{stroke-dashoffset:-100}}
 .ov-dot{position:absolute;background:#fff;border-radius:50%;box-shadow:0 1px 6px rgba(70,110,165,.25);z-index:2}
-.ov-d1{right:352px;top:68px;width:11px;height:11px}
-.ov-d2{right:340px;top:82px;width:8px;height:8px}
-.ov-d3{right:331px;top:93px;width:6px;height:6px}
+.ov-d1{right:350px;top:86px;width:11px;height:11px}
+.ov-d2{right:338px;top:100px;width:8px;height:8px}
+.ov-d3{right:329px;top:111px;width:6px;height:6px}
 .ov-hero-c{position:absolute;right:16px;width:180px;background:#fff;border:1px solid #B9CCE3;border-radius:12px;padding:9px 12px;color:#14243A;z-index:2;animation:ovf 6s ease-in-out infinite}
 .ov-hero-c small{display:block;font-size:11px;color:#5A6B80}
 .ov-hero-c b{font-size:18px;font-weight:600}
@@ -19,7 +25,7 @@ const CSS = `
 @keyframes ovf{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @media (max-width:900px){.ov-hero-img,.ov-hero-c,.ov-think,.ov-dot{display:none}.ov-hero-l{max-width:100%}}
 @media (max-height:800px){.ov-hero{min-height:130px}}
-@media (prefers-reduced-motion:reduce){.ov-hero-c,.ov-think{animation:none}}
+@media (prefers-reduced-motion:reduce){.ov-hero-c,.ov-think,.ov-c-ring,.ov-c-glow{animation:none}}
 `;
 
 export default function OverviewHero({ brand, netText, change, okhlaPct, gurgaonPct, thought }) {
@@ -30,7 +36,15 @@ export default function OverviewHero({ brand, netText, change, okhlaPct, gurgaon
         <span className="ov-hero-k">{brand}</span>
         <h2>Your brand. Live sales, stock and outlets.</h2>
       </div>
-      <div className="ov-think">{thought || <>Your numbers, <i>live</i> and clear.</>}</div>
+      <div className="ov-think">
+        <svg className="ov-cloud" viewBox="0 0 204 114" aria-hidden="true">
+          <defs><linearGradient id="ovg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="204" y2="114"><stop offset="0" stopColor="#1FA971"/><stop offset=".55" stopColor="#F2A81D"/><stop offset="1" stopColor="#E8552B"/></linearGradient></defs>
+          <path className="ov-c-fill" d="M52 94C28 94 14 80 18 63C20 51 30 45 41 45C40 26 60 13 80 20C90 5 120 5 130 21C148 13 172 26 169 45C187 47 197 63 191 77C187 89 175 94 160 94Z" />
+          <path className="ov-c-glow" pathLength="100" d="M52 94C28 94 14 80 18 63C20 51 30 45 41 45C40 26 60 13 80 20C90 5 120 5 130 21C148 13 172 26 169 45C187 47 197 63 191 77C187 89 175 94 160 94Z" />
+          <path className="ov-c-ring" pathLength="100" d="M52 94C28 94 14 80 18 63C20 51 30 45 41 45C40 26 60 13 80 20C90 5 120 5 130 21C148 13 172 26 169 45C187 47 197 63 191 77C187 89 175 94 160 94Z" />
+        </svg>
+        <span>{thought || <>Your numbers, <i>live</i> and clear.</>}</span>
+      </div>
       <span className="ov-dot ov-d1" />
       <span className="ov-dot ov-d2" />
       <span className="ov-dot ov-d3" />
