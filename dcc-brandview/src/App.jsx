@@ -81,9 +81,11 @@ export default function App() {
 
   useEffect(() => {
     if (configMissing) return;
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    supabase.auth.getSession().then(({ data }) => { if (!data.session) localStorage.setItem('dcc_go_overview', '1'); setSession(data.session); });
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
+      if (event === 'SIGNED_OUT') localStorage.setItem('dcc_go_overview', '1');
+      if (event === 'SIGNED_IN' && s && localStorage.getItem('dcc_go_overview')) { localStorage.removeItem('dcc_go_overview'); window.location.hash = '/overview'; setPage('overview'); }
       setSession(s);
     });
     const onHash = () => setPage(pageFromHash());

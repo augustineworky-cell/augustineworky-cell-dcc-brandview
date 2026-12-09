@@ -5,7 +5,7 @@ import { fetchAllLines, fetchDocLinks, downloadMasterXlsx } from '../lib/tally.j
 import { useLoad, Skel, LoadingCard, Empty, ErrorState, Icon, Count } from '../components/ui.jsx';
 import { PageHead, DailyChart, Change, scopeLabel } from '../components/Parts.jsx';
 import { trackDownload } from '../components/DownloadProgress.jsx';
-import OwnerNote from '../components/OwnerNote.jsx';
+import OverviewHero from '../components/OverviewHero.jsx';
 
 export default function Overview({ ctx }) {
   const args = { p_from: ctx.from, p_to: ctx.to, p_location: ctx.loc, p_brand: ctx.brand };
@@ -81,7 +81,7 @@ export default function Overview({ ctx }) {
   return (
     <main className="page">
       {head}
-      <div style={{ maxWidth: 420, marginBottom: 16 }}><OwnerNote /></div>
+      <OverviewHero brand={ctx.brandName} netText={rs(net)} change={<Change pct={pctChange(net, Number(prev.net_sales))} label="vs previous period" />} okhlaPct={Math.round(Math.abs(okhla) / whTotal * 100)} gurgaonPct={Math.round(Math.abs(gurgaon) / whTotal * 100)} />
       <section className="hero-grid">
         <div className="card hero click" onClick={() => ctx.go('report')}>
           <div className="hero-top"><span className="lbl">Net sales · {periodShort(ctx)}</span><span className="hero-link">Open sales report →</span></div>
