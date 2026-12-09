@@ -1,11 +1,6 @@
 const CSS = `
-.ov-hero{position:relative;display:flex;align-items:center;min-height:150px;max-height:190px;margin:4px 0 16px;border-radius:16px;overflow:hidden;border:1px solid #C5D8EE;background:
-radial-gradient(ellipse 230px 58px at 10% 26%,rgba(255,255,255,.95),transparent 72%),
-radial-gradient(ellipse 320px 70px at 38% 80%,rgba(255,255,255,.92),transparent 72%),
-radial-gradient(ellipse 270px 62px at 66% 20%,rgba(255,255,255,.9),transparent 72%),
-radial-gradient(ellipse 360px 80px at 94% 84%,rgba(255,255,255,.88),transparent 72%),
-radial-gradient(ellipse 190px 50px at 54% 52%,rgba(255,255,255,.65),transparent 72%),
-linear-gradient(180deg,#B9D5F3 0%,#D3E4F8 55%,#E7F0FB 100%)}
+.ov-hero{position:relative;display:flex;align-items:center;min-height:150px;max-height:190px;margin:4px 0 16px;border-radius:16px;overflow:hidden;border:1px solid #C5D8EE;background:linear-gradient(180deg,#8DBDEF 0%,#B7D5F3 48%,#E3EEFA 100%)}
+.ov-hero::before{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1600' height='400' preserveAspectRatio='none'%3E%3Cfilter id='a' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0035 .011' numOctaves='6' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 2.6 -1.05'/%3E%3C/filter%3E%3Cfilter id='b' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.008 .02' numOctaves='5' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 2.2 -1.0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23a)'/%3E%3Crect width='100%25' height='100%25' filter='url(%23b)' opacity='.55'/%3E%3C/svg%3E") center/cover no-repeat;z-index:0;pointer-events:none}
 .ov-hero-l{padding:20px 24px;max-width:44%;color:#14243A;position:relative;z-index:2}
 .ov-hero-k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#3C4F66}
 .ov-hero-l h2{margin:6px 0 0;font-size:clamp(18px,2.4vw,26px);line-height:1.2;font-weight:500;color:#14243A}
