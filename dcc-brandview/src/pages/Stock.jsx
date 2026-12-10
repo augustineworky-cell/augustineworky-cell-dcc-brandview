@@ -175,7 +175,12 @@ export default function Stock({ ctx }) {
       const brandOf = (id) => (brandById[id] || {}).name || ctx.brandName;
       job.step('load', 'Stock rows ready', { done: data.rows.length, total: data.rows.length }); await job.paint();
       job.step('build', `Building Excel · ${data.rows.length.toLocaleString('en-IN')} items`); await job.paint();
-      await downloadStockXlsx(`${ctx.brandName} stock as on ${data.asOn}.xlsx`, data.rows, ctx.brandName, brandOf);
+      let shelf = {};
+      try {
+        const { data: sh } = await supabase.from('item_shelf_life').select('item_code,mfd,expiry').limit(5000);
+        (sh || []).forEach((x) => { shelf[String(x.item_code).trim().toUpperCase()] = { mfd: x.mfd, expiry: x.expiry }; });
+      } catch (e) { shelf = {}; }
+      await downloadStockXlsx(`${ctx.brandName} stock as on ${data.asOn}.xlsx`, data.rows, ctx.brandName, brandOf, shelf);
       job.step('save', 'Saving file'); await job.paint();
       logActivity('export', { page: 'stock' });
       return `${data.rows.length.toLocaleString('en-IN')} items · as on ${data.asOn}`;
