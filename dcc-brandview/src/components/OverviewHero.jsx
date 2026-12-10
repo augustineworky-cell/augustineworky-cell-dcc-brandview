@@ -4,8 +4,8 @@ const CSS = `
 .ov-hero-l{padding:20px 24px;max-width:44%;color:#14243A;position:relative;z-index:2}
 .ov-hero-k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#3C4F66}
 .ov-hero-l h2{margin:6px 0 0;font-size:clamp(18px,2.4vw,26px);line-height:1.2;font-weight:500;color:#14243A}
-.ov-hero-img{position:absolute;right:210px;bottom:0;height:92%;max-height:176px;width:auto;z-index:1}
-.ov-think{position:absolute;right:358px;top:6px;width:204px;height:114px;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.25;color:#14243A;z-index:2;animation:ovf 7s ease-in-out infinite}
+.ov-hero-img{position:absolute;right:232px;bottom:0;height:92%;max-height:176px;width:auto;z-index:1}
+.ov-think{position:absolute;right:380px;top:6px;width:204px;height:114px;display:flex;align-items:center;justify-content:center;text-align:center;font-family:Georgia,'Times New Roman',serif;font-size:15px;line-height:1.25;color:#14243A;z-index:2;animation:ovf 7s ease-in-out infinite}
 .ov-think span{position:relative;z-index:1;display:block;max-width:138px;padding:0 0 12px;text-wrap:balance;font-size:14px;line-height:1.3}
 .ov-cloud{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 5px 12px rgba(70,110,165,.28))}
 .ov-c-fill{fill:#fff}
@@ -13,14 +13,14 @@ const CSS = `
 .ov-c-glow{fill:none;stroke:url(#ovg);stroke-width:7;stroke-linecap:round;stroke-dasharray:26 74;opacity:.28;filter:blur(3px);animation:ovs 3.8s linear infinite}
 @keyframes ovs{to{stroke-dashoffset:-100}}
 .ov-dot{position:absolute;background:#fff;border-radius:50%;box-shadow:0 1px 6px rgba(70,110,165,.25);z-index:2}
-.ov-d1{right:350px;top:86px;width:11px;height:11px}
-.ov-d2{right:338px;top:100px;width:8px;height:8px}
-.ov-d3{right:329px;top:111px;width:6px;height:6px}
-.ov-hero-c{position:absolute;right:16px;width:180px;background:#fff;border:1px solid #B9CCE3;border-radius:12px;padding:9px 12px;color:#14243A;z-index:2;animation:ovf 6s ease-in-out infinite}
+.ov-d1{right:372px;top:86px;width:11px;height:11px}
+.ov-d2{right:360px;top:100px;width:8px;height:8px}
+.ov-d3{right:351px;top:111px;width:6px;height:6px}
+.ov-hero-c{position:absolute;right:16px;width:206px;white-space:nowrap;background:#fff;border:1px solid #B9CCE3;border-radius:12px;padding:7px 12px;color:#14243A;z-index:2;animation:ovf 6s ease-in-out infinite}
 .ov-hero-c small{display:block;font-size:11px;color:#5A6B80}
 .ov-hero-c b{font-size:18px;font-weight:600}
-.ov-hero-c1{top:14px}
-.ov-hero-c2{bottom:14px;animation-delay:1.5s}
+.ov-hero-c1{top:10px}
+.ov-hero-c2{bottom:10px;animation-delay:1.5s}
 .ov-bar{display:flex;height:5px;border-radius:3px;overflow:hidden;margin-top:6px}
 @keyframes ovf{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 @media (max-width:900px){.ov-hero-img,.ov-hero-c,.ov-think,.ov-dot{display:none}.ov-hero-l{max-width:100%}}
