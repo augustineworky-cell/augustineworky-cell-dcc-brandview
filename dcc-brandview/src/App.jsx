@@ -129,6 +129,7 @@ export default function App() {
   const ctx = {
     ...f,
     brand: isAdmin ? brandId : null,
+    myBrandId: isAdmin ? null : profile.brand_id,   // brand users: their own brand (2nd layer on top of RLS)
     brandName: isAdmin ? (brands.find((b) => b.id === brandId)?.name || 'All brands') : (brands[0]?.name || 'My brand'),
     isAdmin, setF, notify, go, brands,
     userName: profile.full_name || '',

@@ -17,23 +17,94 @@ const COLS = 'as_on, period_from, location, item_code, item_name, brand_id, open
 const n = (v) => Number(v) || 0;
 const SAFETY = 1.2;
 
-async function fetchStock(brand) {
-  let d = supabase.from('stock_snapshots').select('as_on').order('as_on', { ascending: false }).limit(1);
-  if (brand) d = d.eq('brand_id', brand);
-  const { data: top, error: e1 } = await d;
-  if (e1) throw new Error(e1.message);
-  if (!top.length) return { asOn: null, rows: [] };
-  const asOn = top[0].as_on;
-  const all = [];
-  for (let start = 0; ; start += 1000) {
-    let q = supabase.from('stock_snapshots').select(COLS).eq('as_on', asOn);
-    if (brand) q = q.eq('brand_id', brand);
-    const { data, error } = await q.order('location').order('item_name').range(start, start + 999);
+const PAGE = 1000;
+
+/*
+ * scopeBrand: admin's chosen brand (or '' / null = all brands) | brand user's own brand id (ctx.myBrandId).
+ * Every query carries .eq('brand_id', ...) - RLS stays the main protection, this is the second layer.
+ * Each brand is read at ITS OWN newest as_on, so a brand synced a day later/earlier still shows.
+ */
+export async function fetchStock(scopeBrand, isAdmin, brandIds = []) {
+  if (!isAdmin && !scopeBrand) throw new Error('Your login is not linked to a brand yet. Ask the DCC MIS team to enable it.');
+  const ids = scopeBrand ? [scopeBrand] : [...new Set(brandIds)];
+  if (!ids.length) return { asOn: null, asOnMin: null, dates: {}, rows: [] };
+
+  // 1) newest as_on for each brand
+  const dates = {};
+  await Promise.all(ids.map(async (id) => {
+    const { data: top, error } = await supabase.from('stock_snapshots').select('as_on').eq('brand_id', id).order('as_on', { ascending: false }).limit(1);
     if (error) throw new Error(error.message);
-    all.push(...data);
-    if (data.length < 1000) break;
+    if (top && top.length) dates[id] = top[0].as_on;
+  }));
+
+  // 2) that brand's rows for that brand's date, 1000 at a time
+  const parts = await Promise.all(ids.filter((id) => dates[id]).map(async (id) => {
+    const out = [];
+    for (let start = 0; ; start += PAGE) {
+      const { data, error } = await supabase.from('stock_snapshots').select(COLS)
+        .eq('brand_id', id).eq('as_on', dates[id])
+        .order('location').order('item_name').order('item_code')   // item_code = tie-breaker so paging never skips/repeats a row
+        .range(start, start + PAGE - 1);
+      if (error) throw new Error(error.message);
+      out.push(...data);
+      if (data.length < PAGE) break;
+    }
+    return out.filter((r) => r.brand_id === id);                   // never keep a row of another brand
+  }));
+
+  const rows = parts.flat();
+  const ds = Object.values(dates).sort();
+  if (!ds.length) return { asOn: null, asOnMin: null, dates: {}, rows: [] };
+  return { asOn: ds[ds.length - 1], asOnMin: ds[0], dates, rows };
+}
+
+/* Warehouse filter value is "has:<loc>" (in stock there) or "no:<loc>" (not in stock there) */
+const parseWh = (wh) => { if (!wh) return null; const p = wh.indexOf(':'); return { k: wh.slice(0, p), l: wh.slice(p + 1) }; };
+const whOk = (i, wh) => {
+  const w = parseWh(wh); if (!w) return true;
+  const x = (i.wh[w.l] || {}).closing || 0;
+  return w.k === 'has' ? x > 0 : !(x > 0);
+};
+
+/*
+ * The rows for Excel = what the Brand dropdown (grp) and Warehouse filter (wh) show.
+ * Search box and health band are NOT applied. A brand user is always pinned to their own brand.
+ * items = buildItems() result already narrowed by grp (same list the screen uses).
+ */
+export function pickExportRows({ rows, items, grp, wh, brand, isAdmin, myBrandId }) {
+  if (!isAdmin && !myBrandId) throw new Error('Your login is not linked to a brand yet.');
+  const only = isAdmin ? (grp || brand || '') : myBrandId;
+  const w = parseWh(wh);
+  const codes = w ? new Set(items.filter((i) => whOk(i, wh)).map((i) => i.code)) : null;
+  const out = rows.filter((r) => (!only || r.brand_id === only) && (!w || (r.location === w.l && codes.has(r.item_code))));
+  return { rows: out, only };
+}
+
+/* MFD / EXPIRY lookup, 1000 rows at a time, for the exported brand (or all brands for admin "All brands") */
+export async function fetchShelf(brandId, codes) {
+  const shelf = {};
+  const put = (x) => { shelf[String(x.item_code).trim().toUpperCase()] = { mfd: x.mfd, expiry: x.expiry }; };
+  const page = async (mk) => {
+    for (let s = 0; ; s += PAGE) {
+      const { data, error } = await mk().order('item_code').range(s, s + PAGE - 1);
+      if (error) return error;
+      (data || []).forEach(put);
+      if (!data || data.length < PAGE) return null;
+    }
+  };
+  let err = await page(() => { let q = supabase.from('item_shelf_life').select('item_code,mfd,expiry'); if (brandId) q = q.eq('brand_id', brandId); return q; });
+  if (err && brandId) {
+    // item_shelf_life has no brand_id column here: ask only for the item codes being exported (still never another brand's items)
+    for (const k of Object.keys(shelf)) delete shelf[k];
+    const list = [...new Set(codes)];
+    for (let i = 0; i < list.length; i += 150) {
+      const { data, error } = await supabase.from('item_shelf_life').select('item_code,mfd,expiry').in('item_code', list.slice(i, i + 150));
+      if (error) { err = error; break; }
+      (data || []).forEach(put); err = null;
+    }
   }
-  return { asOn, rows: all };
+  if (err) console.warn('item_shelf_life:', err.message);      // dates stay blank, the stock itself still downloads
+  return shelf;
 }
 
 /* ---------- health ---------- */
@@ -49,7 +120,7 @@ function bandOf(stock, max) {
   return p <= 33 ? 'critical' : p <= 66 ? 'low' : p <= 100 ? 'healthy' : 'over';
 }
 
-function buildItems(rows, lead) {
+export function buildItems(rows, lead) {
   const m = new Map();
   for (const r of rows) {
     let it = m.get(r.item_code);
@@ -152,7 +223,9 @@ export default function Stock({ ctx }) {
   const [lim, setLim] = useState(60);
   const [open, setOpen] = useState(null);
   const [dlBusy, setDlBusy] = useState(false);
-  const { data, error, loading, reload } = useLoad(() => fetchStock(ctx.brand), [ctx.brand]);
+  const scopeBrand = ctx.isAdmin ? ctx.brand : ctx.myBrandId;           // admin: chosen brand (or all) | brand user: own brand
+  const brandKey = (ctx.brands || []).map((b) => b.id).join(',');
+  const { data, error, loading, reload } = useLoad(() => fetchStock(scopeBrand, ctx.isAdmin, (ctx.brands || []).map((b) => b.id)), [scopeBrand, ctx.isAdmin, brandKey]);
 
   const brandById = useMemo(() => Object.fromEntries((ctx.brands || []).map((b) => [b.id, b])), [ctx.brands]);
   const locs = useMemo(() => (data ? [...new Set(data.rows.map((r) => r.location))].sort() : []), [data]);
@@ -172,22 +245,30 @@ export default function Stock({ ctx }) {
   async function download() {
     setDlBusy(true);
     await trackDownload('Stock', async (job) => {
-      const brandOf = (id) => (brandById[id] || {}).name || ctx.brandName;
-      job.step('load', 'Stock rows ready', { done: data.rows.length, total: data.rows.length }); await job.paint();
-      job.step('build', `Building Excel · ${data.rows.length.toLocaleString('en-IN')} items`); await job.paint();
-      let shelf = {};
-      try {
-        const { data: sh } = await supabase.from('item_shelf_life').select('item_code,mfd,expiry').limit(5000);
-        (sh || []).forEach((x) => { shelf[String(x.item_code).trim().toUpperCase()] = { mfd: x.mfd, expiry: x.expiry }; });
-      } catch (e) { shelf = {}; }
-      await downloadStockXlsx(`${ctx.brandName} stock as on ${data.asOn}.xlsx`, data.rows, ctx.brandName, brandOf, shelf);
+      const { rows, only } = pickExportRows({ rows: data.rows, items, grp, wh, brand: ctx.brand, isAdmin: ctx.isAdmin, myBrandId: ctx.myBrandId });
+      if (!rows.length) throw new Error('No stock rows match the Brand / Warehouse selection.');
+      const brandName = only ? ((brandById[only] || {}).name || ctx.brandName) : 'All brands';
+      const brandOf = (id) => (brandById[id] || {}).name || (only ? brandName : 'Other');
+      const asOn = rows.map((r) => r.as_on).filter(Boolean).sort().pop();
+      job.step('load', 'Stock rows ready', { done: rows.length, total: rows.length }); await job.paint();
+      job.step('load', 'Loading shelf life…'); await job.paint();
+      const shelf = await fetchShelf(only, rows.map((r) => r.item_code));
+      job.step('build', `Building Excel · ${rows.length.toLocaleString('en-IN')} items`); await job.paint();
+      const file = `${brandName} stock as on ${asOn}.xlsx`.replace(/[\\/:*?"<>|]/g, '-');
+      await downloadStockXlsx(file, rows, brandName, brandOf, shelf);
       job.step('save', 'Saving file'); await job.paint();
       logActivity('export', { page: 'stock' });
-      return `${data.rows.length.toLocaleString('en-IN')} items · as on ${data.asOn}`;
+      return `${rows.length.toLocaleString('en-IN')} items · as on ${asOn}`;
     });
     setDlBusy(false);
   }
 
+  const asOnTxt = () => {
+    if (!data || !data.asOn) return '';
+    const ds = (grp ? [data.dates[grp]] : Object.values(data.dates || {})).filter(Boolean).sort();
+    if (!ds.length) return '';
+    return ds[0] === ds[ds.length - 1] ? ` · as on ${fmtDY(ds[0])}` : ` · as on ${fmtDY(ds[0])} to ${fmtDY(ds[ds.length - 1])}`;
+  };
   const H = HERO[tab];
   const hero = (chips, tiles) => (
     <section className="sk-hx" style={{ '--a': H.a, '--b': H.b, '--c': H.c }}>
@@ -195,7 +276,7 @@ export default function Stock({ ctx }) {
         <div className="sk-hx-t">
           <span className="sk-hx-i"><Ic d={H.i} s={26} /></span>
           <div>
-            <small>{ctx.brandName} · {locs.join(' + ') || 'Stock'}{data && data.asOn ? ` · as on ${fmtDY(data.asOn)}` : ''}</small>
+            <small>{ctx.brandName} · {locs.join(' + ') || 'Stock'}{asOnTxt()}</small>
             <h1>{H.t}</h1>
             <p>{H.s}</p>
           </div>
@@ -326,7 +407,7 @@ export default function Stock({ ctx }) {
     const s = q.trim().toLowerCase();
     const rows = items.filter((i) => {
       if (band === 'instock') { if (!(i.closing > 0)) return false; } else if (band === 'neg') { if (!hasNeg(i)) return false; } else if (band !== 'all' && i.band !== band) return false;
-      if (wh) { const [k, l] = wh.split(':'); const x = (i.wh[l] || {}).closing || 0; if (k === 'has' ? !(x > 0) : x > 0) return false; }
+      if (!whOk(i, wh)) return false;
       return !s || `${i.code} ${i.name}`.toLowerCase().includes(s);
     }).sort({
       health: (a, b) => (ORDER[a.band] - ORDER[b.band]) || ((a.pct == null ? 999 : a.pct) - (b.pct == null ? 999 : b.pct)) || (b.avg - a.avg),
