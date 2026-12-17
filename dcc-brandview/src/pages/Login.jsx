@@ -22,6 +22,7 @@ const DOOM_FILMS = [
   // { key: 'pluckk', brand: 'Pluckk', dot: '#5fbf6a', wide: '/brand/doom-pluckk-wide.mp4', wideposter: '/brand/doom-pluckk-wide.jpg', src: '/brand/doom-pluckk.mp4', poster: '/brand/doom-pluckk.jpg', line: 'Fresh from the field, tracked to the last crate.' },
 ];
 const FILMS = DOOM_LOGIN ? DOOM_FILMS : CLASSIC_FILMS;
+const isSplitScreen = () => { try { return window.matchMedia('(min-aspect-ratio: 1/1) and (min-width: 1100px)').matches; } catch { return false; } };
 const isWide = () => { try { return window.matchMedia('(min-aspect-ratio: 1/1)').matches; } catch { return true; } };
 
 function pickStart() {
@@ -41,11 +42,15 @@ export default function Login() {
   const vid = useRef(null);
   const film = FILMS[idx];
   const [wide, setWide] = useState(isWide);
+  const [wideScreen, setWideScreen] = useState(isSplitScreen);
   const [failed, setFailed] = useState(false);
-  useEffect(() => { const on = () => setWide(isWide()); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
+  useEffect(() => { const on = () => { setWide(isWide()); setWideScreen(isSplitScreen()); }; window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
   const useWide = wide && !!film.wide && !failed;
   const vsrc = useWide ? film.wide : (film.src || film.wide);
   const vposter = useWide ? (film.wideposter || film.poster) : (film.poster || film.wideposter);
+
+  /* desktop + portrait-only film: show it uncropped at full height, blurred copy fills the sides (see .split in styles.css) */
+  const split = wideScreen && !film.wide;
 
   /* one film plays twice, then the next brand (only when there is more than one and no ?brand= pin) */
   useEffect(() => {
@@ -86,8 +91,9 @@ export default function Login() {
 
   const ok = err.startsWith('ok:');
   return (
-    <div className={'vlogin' + (DOOM_LOGIN ? ' doom' : '')}>
+    <div className={'vlogin' + (DOOM_LOGIN ? ' doom' : '') + (split ? ' split' : '')}>
       <div className="vl-bg" aria-hidden="true">
+        {split && <video className="vl-blur" key={'b' + film.key + vsrc} src={vsrc} poster={vposter} autoPlay muted loop playsInline preload="auto" />}
         <img className={'vl-poster' + (playing ? ' gone' : '')} src={vposter} alt="" />
         <video key={film.key + vsrc} ref={vid} src={vsrc} poster={vposter} autoPlay muted playsInline preload="auto"
           onPlaying={() => setPlaying(true)} onError={() => { if (useWide) setFailed(true); }} />
