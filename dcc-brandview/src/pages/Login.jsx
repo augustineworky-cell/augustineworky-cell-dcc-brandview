@@ -22,19 +22,6 @@ const DOOM_FILMS = [
   // { key: 'pluckk', brand: 'Pluckk', dot: '#5fbf6a', wide: '/brand/doom-pluckk-wide.mp4', wideposter: '/brand/doom-pluckk-wide.jpg', src: '/brand/doom-pluckk.mp4', poster: '/brand/doom-pluckk.jpg', line: 'Fresh from the field, tracked to the last crate.' },
 ];
 const FILMS = DOOM_LOGIN ? DOOM_FILMS : CLASSIC_FILMS;
-/* brands shown "under Doom's control" on the desktop floor. Logo = public/logos/<key>.png ; a missing file shows the name instead. */
-const BRANDS = [
-  { key: 'pluckk', name: 'Pluckk', x: 24 },
-  { key: 'baskin-robbins', name: 'Baskin Robbins', x: 50 },
-  { key: 'london-dairy', name: 'London Dairy', x: 76 },
-];
-const THRONE = { x: 49, y: 63 };   /* where the energy threads start (the seated figure), in % of the film */
-function BrandBadge({ b }) {
-  const [bad, setBad] = useState(false);
-  return bad
-    ? <div className="vl-badge txt">{b.name}</div>
-    : <div className="vl-badge"><img src={'/logos/' + b.key + '.png'} alt={b.name} onError={() => setBad(true)} /></div>;
-}
 const isSplitScreen = () => { try { return window.matchMedia('(min-aspect-ratio: 1/1) and (min-width: 1100px)').matches; } catch { return false; } };
 const isWide = () => { try { return window.matchMedia('(min-aspect-ratio: 1/1)').matches; } catch { return true; } };
 
@@ -111,16 +98,6 @@ export default function Login() {
           <img className={'vl-poster' + (playing ? ' gone' : '')} src={vposter} alt="" />
           <video key={film.key + vsrc} ref={vid} src={vsrc} poster={vposter} autoPlay muted playsInline preload="auto"
             onPlaying={() => setPlaying(true)} onError={() => { if (useWide) setFailed(true); }} />
-          {split && (
-            <>
-              <svg className="vl-threads" viewBox="0 0 100 100" preserveAspectRatio="none">
-                {BRANDS.map((b) => <path key={b.key} d={`M${THRONE.x} ${THRONE.y} C ${THRONE.x} 75, ${b.x} 76, ${b.x} 85`} />)}
-              </svg>
-              <ul className="vl-brands">
-                {BRANDS.map((b, i) => <li key={b.key} className="vl-brand" style={{ left: b.x + '%', '--i': i }}><BrandBadge b={b} /></li>)}
-              </ul>
-            </>
-          )}
         </div>
         <div className="vl-shade" />
       </div>
