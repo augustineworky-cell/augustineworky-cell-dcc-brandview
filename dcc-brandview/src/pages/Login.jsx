@@ -5,10 +5,24 @@ import { DccMark, Icon } from '../components/ui.jsx';
 /* White sign-in page with a looping brand film on the left (v2, Nov 2026).
  * Add more brands to FILMS (clip in public/brand/, poster = first good frame). The page rotates through them;
  * ?brand=<key> in the link pins one brand (e.g. ?brand=baskin-robbins for a brand's own login link). */
-const FILMS = [
+const CLASSIC_FILMS = [
   { key: 'baskin-robbins', brand: 'Baskin Robbins', dot: '#d63a7a', src: '/brand/baskin-robbins.mp4', poster: '/brand/baskin-robbins.jpg',
     line: 'Every scoop you sell through DCC, in one place.' }
 ];
+
+/* ---- Dr Doom login (Dec 2026). Set DOOM_LOGIN = false to bring the classic page back instantly. ----
+ * src = portrait clip (phones, 9:16), wide = landscape clip (desktop, 16:9). Both optional but at least one needed.
+ * To add a brand: drop its clips in public/brand/ and uncomment/add its line below. */
+const DOOM_LOGIN = true;
+const DOOM_FILMS = [
+  { key: 'doom', brand: 'DCC', dot: '#d4af37', src: '/brand/doom-login.mp4', poster: '/brand/doom-login-poster.jpg',
+    line: 'Welcome home. Every brand, ruled from one throne.' },
+  // { key: 'baskin-robbins', brand: 'Baskin Robbins', dot: '#d63a7a', wide: '/brand/doom-baskin-robbins-wide.mp4', wideposter: '/brand/doom-baskin-robbins-wide.jpg', src: '/brand/doom-baskin-robbins.mp4', poster: '/brand/doom-baskin-robbins.jpg', line: 'Every scoop you sell, ruled from one place.' },
+  // { key: 'london-dairy', brand: 'London Dairy', dot: '#c9a24a', wide: '/brand/doom-london-dairy-wide.mp4', wideposter: '/brand/doom-london-dairy-wide.jpg', src: '/brand/doom-london-dairy.mp4', poster: '/brand/doom-london-dairy.jpg', line: 'Every tub, every outlet, under one crown.' },
+  // { key: 'pluckk', brand: 'Pluckk', dot: '#5fbf6a', wide: '/brand/doom-pluckk-wide.mp4', wideposter: '/brand/doom-pluckk-wide.jpg', src: '/brand/doom-pluckk.mp4', poster: '/brand/doom-pluckk.jpg', line: 'Fresh from the field, tracked to the last crate.' },
+];
+const FILMS = DOOM_LOGIN ? DOOM_FILMS : CLASSIC_FILMS;
+const isWide = () => { try { return window.matchMedia('(min-aspect-ratio: 1/1)').matches; } catch { return true; } };
 
 function pickStart() {
   try { const q = new URLSearchParams(window.location.search).get('brand'); const i = FILMS.findIndex((f) => f.key === q); return i < 0 ? 0 : i; } catch { return 0; }
@@ -26,6 +40,12 @@ export default function Login() {
   const [playing, setPlaying] = useState(false);
   const vid = useRef(null);
   const film = FILMS[idx];
+  const [wide, setWide] = useState(isWide);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => { const on = () => setWide(isWide()); window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
+  const useWide = wide && !!film.wide && !failed;
+  const vsrc = useWide ? film.wide : (film.src || film.wide);
+  const vposter = useWide ? (film.wideposter || film.poster) : (film.poster || film.wideposter);
 
   /* one film plays twice, then the next brand (only when there is more than one and no ?brand= pin) */
   useEffect(() => {
@@ -37,7 +57,7 @@ export default function Login() {
     v.addEventListener('ended', onEnd);
     v.play().catch(() => {});
     return () => v.removeEventListener('ended', onEnd);
-  }, [idx]);
+  }, [idx, vsrc]);
 
   async function google() {
     if (configMissing) { setErr('App is not connected to Supabase yet (missing environment variables).'); return; }
@@ -66,11 +86,11 @@ export default function Login() {
 
   const ok = err.startsWith('ok:');
   return (
-    <div className="vlogin">
+    <div className={'vlogin' + (DOOM_LOGIN ? ' doom' : '')}>
       <div className="vl-bg" aria-hidden="true">
-        <img className={'vl-poster' + (playing ? ' gone' : '')} src={film.poster} alt="" />
-        <video key={film.key} ref={vid} src={film.src} poster={film.poster} autoPlay muted playsInline preload="auto"
-          onPlaying={() => setPlaying(true)} />
+        <img className={'vl-poster' + (playing ? ' gone' : '')} src={vposter} alt="" />
+        <video key={film.key + vsrc} ref={vid} src={vsrc} poster={vposter} autoPlay muted playsInline preload="auto"
+          onPlaying={() => setPlaying(true)} onError={() => { if (useWide) setFailed(true); }} />
         <div className="vl-shade" />
       </div>
 
