@@ -1,3 +1,4 @@
+import xmasGlass from '../assets/xmas-glass.webp';
 import { useEffect, useRef, useState } from 'react';
 import { supabase, configMissing } from '../supabase.js';
 import { DccMark, Icon } from '../components/ui.jsx';
@@ -65,7 +66,7 @@ export default function Login() {
     if (phase !== 'idle') return;
     let reduce = false; try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* ignore */ }
     if (reduce) { setPhase('open'); return; }
-    setPhase('forming'); later(() => setPhase('open'), 2200);
+    setPhase('open');
   }
   function closeTub() { if (phase !== 'open') return; setPhase('closing'); later(() => setPhase('idle'), 520); }
   useEffect(() => {
@@ -151,7 +152,7 @@ export default function Login() {
             <>
               <svg className="vl-defs" aria-hidden="true" focusable="false">
                 <defs>
-                  <clipPath id="vlTubClip" clipPathUnits="objectBoundingBox"><path d="M0.01,0 H0.99 L0.933,0.95 Q0.93,1 0.87,1 H0.13 Q0.07,1 0.067,0.95 Z" /></clipPath>
+                  <clipPath id="vlTubClip" clipPathUnits="objectBoundingBox"><path d="M0.045,0.03 H0.955 L0.83,0.93 Q0.5,0.96 0.17,0.93 Z" /></clipPath>
                   <filter id="vlGoo" x="-20%" y="-20%" width="140%" height="140%">
                     <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b" />
                     <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" />
@@ -166,6 +167,8 @@ export default function Login() {
                 </linearGradient></defs>
                 <path d="M1,0 H99 L93.3,95 Q93,100 87,100 H13 Q7,100 6.7,95 Z" fill="none" stroke="url(#vlStroke)" strokeWidth="1.4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
               </svg>
+              <div className="vl-frost" aria-hidden="true" />
+              <img className="vl-glassimg" src={xmasGlass} alt="" aria-hidden="true" />
               <div className="vl-rim" aria-hidden="true" />
               <button type="button" className="vl-x" aria-label="Close login" onClick={closeTub}>
                 <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M2 2l8 8M10 2l-8 8" /></svg>

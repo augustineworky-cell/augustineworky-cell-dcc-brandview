@@ -984,3 +984,29 @@ button.brandchip:hover { border-color: rgba(94,106,210,0.5); }
   .vl-fab, .vl-fab::before, .vl-fab::after, .vl-water .lvl::before, .vl-water .lvl::after { animation: none !important; }
   .vl-formwrap[data-phase="idle"] .vl-fab { opacity: 1; }
 }
+
+/* ---------- Christmas login: photographed glass, form inside it as one piece ---------- */
+.vlogin.xmas .vl-formwrap.tub { position: relative; width: 460px; max-width: none; height: 900px; flex: none; }
+.vlogin.xmas .vl-formwrap.tub .vl-form.tubform { position: absolute; top: 26%; bottom: 25%; left: 85px; width: 290px; max-width: none; margin: 0; padding: 0; justify-content: center; gap: 9px;
+  z-index: 6; background: none; border: 0; box-shadow: none; clip-path: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.vlogin.xmas .vl-formwrap.tub .vl-form.tubform::before, .vlogin.xmas .vl-formwrap.tub .vl-form.tubform::after { display: none; }
+.vl-frost, .vl-glassimg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; visibility: hidden; }
+.vl-frost { z-index: 1; clip-path: polygon(4.5% 3%, 95.5% 3%, 83% 93%, 50% 95%, 17% 93%); background: rgba(30,16,10,.34); backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); }
+.vl-glassimg { z-index: 4; }
+.vl-formwrap.tub:not([data-phase="idle"]) :is(.vl-frost, .vl-glassimg) { visibility: visible; }
+.vl-formwrap.shown :is(.vl-frost, .vl-glassimg) { animation: vlGlassIn .9s 1s ease both; }
+.vl-formwrap[data-phase="closing"] :is(.vl-frost, .vl-glassimg) { animation: vlTubOut .45s ease both; }
+.vlogin.xmas .vl-formwrap .vl-rim, .vlogin.xmas .vl-formwrap .vl-tubline { display: none; }
+.vlogin.xmas .vl-formwrap .vl-x { top: 1%; right: 0; }
+.vlogin.xmas .vl-formwrap .vl-water { clip-path: none; -webkit-clip-path: none; }
+@media (max-height: 940px) { .vlogin.xmas .vl-formwrap.tub { zoom: .86; } }
+@media (max-height: 820px) { .vlogin.xmas .vl-formwrap.tub { zoom: .76; } }
+@media (max-height: 720px), (max-width: 470px) { .vlogin.xmas .vl-formwrap.tub { zoom: .68; } }
+
+/* no water step: the glass opens straight from the button */
+.vlogin.xmas .vl-formwrap.shown :is(.vl-frost, .vl-glassimg) { animation: vlGlassOpen .5s cubic-bezier(.2,.8,.2,1) both; }
+.vlogin.xmas .vl-formwrap.shown .vl-form.tubform { animation: vlGlassOpen .5s cubic-bezier(.2,.8,.2,1) both; }
+.vlogin.xmas .vl-formwrap.shown .vl-form.tubform > * { animation: vlItem .4s ease both; animation-delay: calc(.1s + var(--i, 0) * 35ms); }
+.vlogin.xmas .vl-formwrap.shown .vl-x { animation: vlFade .3s .2s ease both; }
+@keyframes vlGlassOpen { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+.vlogin.xmas .vl-formwrap .vl-water, .vlogin.xmas .vl-formwrap .vl-splash { display: none !important; }

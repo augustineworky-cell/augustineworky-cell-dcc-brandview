@@ -23,10 +23,9 @@ const ease = (v) => { const x = clamp(v); return x * x * (3 - 2 * x); };
 const rnd = (a, b) => a + Math.random() * (b - a);
 const sgn = () => (Math.random() < .5 ? -1 : 1);
 
-function tubPath(c, w, h) {     // same outline as #vlTubClip
-  c.beginPath(); c.moveTo(.01 * w, 0); c.lineTo(.99 * w, 0); c.lineTo(.933 * w, .95 * h);
-  c.quadraticCurveTo(.93 * w, h, .87 * w, h); c.lineTo(.13 * w, h);
-  c.quadraticCurveTo(.07 * w, h, .067 * w, .95 * h); c.closePath();
+function tubPath(c, w, h) {     // same outline as #vlTubClip (the photographed glass)
+  c.beginPath(); c.moveTo(.045 * w, .03 * h); c.lineTo(.955 * w, .03 * h); c.lineTo(.83 * w, .93 * h);
+  c.quadraticCurveTo(.5 * w, .96 * h, .17 * w, .93 * h); c.closePath();
 }
 
 /* ---------- ice cube geometry ---------- */
@@ -88,8 +87,8 @@ export default function TubWater({ active }) {
     let base = h * 1.04, simT = 0, slo = 0;
 
     const level = (t) => h * (1.04 - .72 * ease((t - .2) / 1.1) + .76 * ease((t - 1.45) / .8));
-    const wl = (yy) => w * (.01 + .057 * clamp(yy / (.95 * h)));          // inner glass edges at a given height
-    const wr = (yy) => w * (.99 - .057 * clamp(yy / (.95 * h)));
+    const wl = (yy) => w * (.045 + .125 * clamp(yy / (.93 * h)));          // inner glass edges at a given height
+    const wr = (yy) => w * (.955 - .125 * clamp(yy / (.93 * h)));
     const surfAt = (x) => {         // surface offset from `base`: springs + slosh + meniscus climbing the glass
       const p = clamp(x / w) * (N - 1), i = Math.min(N - 2, p | 0);
       let s = y[i] + (y[i + 1] - y[i]) * (p - i);
