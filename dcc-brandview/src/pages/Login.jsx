@@ -13,7 +13,7 @@ const CLASSIC_FILMS = [
 /* ---- Dr Doom login (Dec 2026). Set DOOM_LOGIN = false to bring the classic page back instantly. ----
  * src = portrait clip (phones, 9:16), wide = landscape clip (desktop, 16:9). Both optional but at least one needed.
  * To add a brand: drop its clips in public/brand/ and uncomment/add its line below. */
-const DOOM_LOGIN = true;
+const DOOM_LOGIN = false;
 const DOOM_FILMS = [
   { key: 'doom', brand: 'DCC', dot: '#d4af37', src: '/brand/doom-login.mp4', poster: '/brand/doom-login-poster.jpg',
     line: 'Welcome home. Every brand, ruled from one throne.' },
@@ -50,7 +50,7 @@ export default function Login() {
   const vposter = useWide ? (film.wideposter || film.poster) : (film.poster || film.wideposter);
 
   /* desktop + portrait-only film: show it uncropped at full height, blurred copy fills the sides (see .split in styles.css) */
-  const split = wideScreen && !film.wide;
+  const split = DOOM_LOGIN && wideScreen && !film.wide;
 
   /* one film plays twice, then the next brand (only when there is more than one and no ?brand= pin) */
   useEffect(() => {
