@@ -117,6 +117,7 @@ export default function Login() {
       <main className="vl-center">
         <div key={shake} className={'vl-formwrap' + (shake ? ' shake' : '')}>
           <form className="vl-form" onSubmit={submit}>
+            {CHRISTMAS_LOGIN && <div className="vl-eyebrow"><i />Season&apos;s greetings<i /></div>}
             <h2>{mode === 'reset' ? 'Reset password' : 'Welcome back'}</h2>
             <p className="vl-sub">{mode === 'reset' ? "We'll email you a reset link." : 'Sign in with the login shared by DCC MIS.'}</p>
 

@@ -830,17 +830,75 @@ button.brandchip:hover { border-color: rgba(94,106,210,0.5); }
 .vlogin.split .vl-foot { flex-direction:column; align-items:center; justify-content:flex-end; gap:10px; text-align:center; padding-left: calc(var(--stage-l) + var(--stage-w) - var(--pad-x)); }
 .vlogin.split .vl-foot h1 { text-align:center; }
 
-/* ===== Christmas login (Dec 2026). Only applies when Login.jsx has CHRISTMAS_LOGIN = true ===== */
+/* ===== Christmas login v2 (Dec 2026). Only applies when Login.jsx has CHRISTMAS_LOGIN = true ===== */
 .vlogin.xmas { background: #140b07; }
-.vlogin.xmas .vl-shade { background: linear-gradient(180deg, rgba(0,0,0,.45), rgba(0,0,0,0) 24%, rgba(0,0,0,0) 55%, rgba(12,5,3,.82)); }
-.vlogin.xmas .vl-form { background: rgba(30,10,8,.72); border: 1px solid rgba(230,196,106,.45); }
-.vlogin.xmas .vl-form h2 { color: #f4d98b; font-family: Fraunces, Georgia, serif; }
-.vlogin.xmas .vl-form .vl-btn[type="submit"] { background: linear-gradient(180deg, #d9243c, #a50f26); color: #fff; border: 1px solid rgba(244,217,139,.6); }
+/* light zoom only (old 1.1 was too much); the film is now a true 1080p file so it stays sharp */
+.vlogin.xmas .vl-bg video, .vlogin.xmas .vl-poster { transform: scale(1.04); transform-origin: 38% 40%; }
+/* top + bottom fade for text, plus a soft dark corner bottom-right that hides the AI sparkle mark */
+.vlogin.xmas .vl-shade {
+  background:
+    radial-gradient(ellipse 34% 42% at 100% 100%, rgba(12,5,3,.96) 0%, rgba(12,5,3,.9) 45%, rgba(12,5,3,0) 100%),
+    linear-gradient(180deg, rgba(0,0,0,.42), rgba(0,0,0,0) 22%, rgba(0,0,0,0) 58%, rgba(12,5,3,.78));
+}
+.vlogin.xmas .vl-formwrap { max-width: 392px; }
+
+/* the card: warm ivory glass, dark text, gold hairline on top, red button */
+.vlogin.xmas .vl-form {
+  --vl-ink: #2a1510; --vl-soft: #6b4d44; --vl-faint: #9a8279; --vl-red: #b3122b; --vl-green: #1f7a4d;
+  position: relative; gap: 14px; padding: 30px 28px 22px; border-radius: 22px; color: var(--vl-ink);
+  background: linear-gradient(180deg, rgba(255,251,244,.95), rgba(252,243,230,.92));
+  backdrop-filter: blur(20px) saturate(1.2); -webkit-backdrop-filter: blur(20px) saturate(1.2);
+  border: 1px solid rgba(255,255,255,.6);
+  box-shadow: 0 1px 0 rgba(255,255,255,.9) inset, 0 40px 80px -30px rgba(0,0,0,.7), 0 0 0 1px rgba(201,162,74,.35);
+  overflow: hidden;
+}
+.vlogin.xmas .vl-form::before {
+  content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px;
+  background: linear-gradient(90deg, #8f0d20, #d9243c 35%, #e6c46a 50%, #d9243c 65%, #8f0d20);
+}
+.vlogin.xmas .vl-eyebrow { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 2px;
+  font: 700 10.5px/1 Inter, sans-serif; letter-spacing: .22em; text-transform: uppercase; color: #a8802c; }
+.vlogin.xmas .vl-eyebrow i { width: 26px; height: 1px; background: linear-gradient(90deg, transparent, #c9a24a); }
+.vlogin.xmas .vl-eyebrow i:last-child { transform: scaleX(-1); }
+.vlogin.xmas .vl-form h2 { font-family: Fraunces, Georgia, serif; font-size: 30px; font-weight: 700; letter-spacing: -.015em; color: #2a1510; margin-top: -4px; }
+.vlogin.xmas .vl-sub { color: var(--vl-soft); font-size: 13.5px; margin: -6px 0 4px; }
+.vlogin.xmas .vl-form label { color: #4a2f27; font-size: 12.5px; font-weight: 600; letter-spacing: .01em; }
+
+/* inputs */
+.vlogin.xmas .vl-field { background: #fff; border: 1.5px solid #e6d8c6; border-radius: 12px; padding: 0 14px; color: var(--vl-faint); }
+.vlogin.xmas .vl-field input { color: #2a1510; font-size: 14.5px; padding: 13px 0; }
+.vlogin.xmas .vl-field input::placeholder { color: #b3a095; }
+.vlogin.xmas .vl-field:focus-within { background: #fff; border-color: #c9a24a; box-shadow: 0 0 0 4px rgba(201,162,74,.22); }
+.vlogin.xmas .vl-field.bad { border-color: #b3122b; }
+.vlogin.xmas .vl-eye { color: #9a8279; } .vlogin.xmas .vl-eye:hover { color: #2a1510; }
+.vlogin.xmas .vl-row a, .vlogin.xmas .vl-back { color: #a8802c; font-weight: 600; font-size: 12px; }
+.vlogin.xmas .vl-row a:hover, .vlogin.xmas .vl-back:hover { color: #7a5a14; text-decoration: underline; }
+.vlogin.xmas .vl-field input:-webkit-autofill,
+.vlogin.xmas .vl-field input:-webkit-autofill:hover,
+.vlogin.xmas .vl-field input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 40px #fff inset !important; -webkit-text-fill-color: #2a1510 !important; caret-color: #2a1510; }
+
+/* google button (white, outlined) */
+.vlogin.xmas .vl-form button.vl-btn[type="button"] { background: #fff !important; color: #2a1510 !important; border: 1.5px solid #e6d8c6 !important; border-radius: 12px; padding: 12px; font-size: 14px; font-weight: 600; box-shadow: 0 1px 2px rgba(42,21,16,.06); }
+.vlogin.xmas .vl-form button.vl-btn[type="button"]:hover { background: #fffaf2 !important; border-color: #c9a24a !important; transform: translateY(-1px); }
+/* "or use email" divider */
+.vlogin.xmas .vl-form button + .vl-sub { color: #a8938a; margin: 0 !important; }
+.vlogin.xmas .vl-form button + .vl-sub::before, .vlogin.xmas .vl-form button + .vl-sub::after { background: #e6d8c6; }
+
+/* sign in button */
+.vlogin.xmas .vl-form .vl-btn[type="submit"] { background: linear-gradient(180deg, #e02a42, #b3122b); color: #fff; border: 0; border-radius: 12px; padding: 14px; font-size: 15px; font-weight: 700; letter-spacing: .01em;
+  box-shadow: 0 12px 24px -10px rgba(179,18,43,.7), inset 0 1px 0 rgba(255,255,255,.28); }
+.vlogin.xmas .vl-form .vl-btn[type="submit"]:hover { background: linear-gradient(180deg, #ea3a52, #c2142f); transform: translateY(-1px); }
+.vlogin.xmas .vl-form .vl-btn[type="submit"] .spinner { border-color: rgba(255,255,255,.35); border-top-color: #fff; }
+.vlogin.xmas .vl-note { color: #8a7168; font-size: 11.5px; padding-top: 2px; }
+.vlogin.xmas .vl-note svg { color: #1f7a4d; }
+
+/* header tag + footer text */
 .vlogin.xmas .vl-foot h1 { font-family: Fraunces, Georgia, serif; color: #fff4d6; }
 @media (min-width: 900px) and (min-aspect-ratio: 1/1) {
-  .vlogin.xmas .vl-center { justify-items: end; padding-right: clamp(0px, 3vw, 56px); }
+  .vlogin.xmas .vl-center { justify-items: end; padding-right: clamp(0px, 4vw, 72px); }
 }
 @media (max-aspect-ratio: 1/1) {
   .vlogin.xmas .vl-stage { bottom: auto; height: 46dvh; overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
   .vlogin.xmas .vl-center { align-content: start; padding-top: calc(46dvh - 110px); }
 }
+@media (max-width: 520px) { .vlogin.xmas .vl-form { padding: 26px 20px 18px; } .vlogin.xmas .vl-form h2 { font-size: 26px; } }
