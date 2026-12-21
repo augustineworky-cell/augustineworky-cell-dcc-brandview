@@ -29,6 +29,8 @@ const CHRISTMAS_FILMS = [
     line: 'Merry Christmas. Every brand, in one place.' }
 ];
 const FILMS = CHRISTMAS_LOGIN ? CHRISTMAS_FILMS : DOOM_LOGIN ? DOOM_FILMS : CLASSIC_FILMS;
+/* water droplets thrown out when the Login button is pressed: [dx, dy, size, delay(s)] */
+const DROPS = [[-130,-40,16,0],[-95,-100,12,.04],[-40,-130,18,.02],[30,-125,13,.06],[95,-95,17,.01],[130,-35,12,.05],[110,55,14,.03],[50,100,10,.07],[-60,95,15,.02],[-120,45,11,.05]];
 const isSplitScreen = () => { try { return window.matchMedia('(min-aspect-ratio: 1/1) and (min-width: 1100px)').matches; } catch { return false; } };
 const isWide = () => { try { return window.matchMedia('(min-aspect-ratio: 1/1)').matches; } catch { return true; } };
 
@@ -51,6 +53,33 @@ export default function Login() {
   const [wide, setWide] = useState(isWide);
   const [wideScreen, setWideScreen] = useState(isSplitScreen);
   const [failed, setFailed] = useState(false);
+
+  /* Christmas tub: idle (floating button) -> forming (water animation) -> open (form) -> closing -> idle */
+  const [phase, setPhase] = useState(CHRISTMAS_LOGIN ? 'idle' : 'open');
+  const [shaking, setShaking] = useState(false);
+  const emailRef = useRef(null);
+  const tm = useRef([]);
+  const later = (fn, ms) => { tm.current.push(setTimeout(fn, ms)); };
+  useEffect(() => () => tm.current.forEach(clearTimeout), []);
+  function openTub() {
+    if (phase !== 'idle') return;
+    let reduce = false; try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch { /* ignore */ }
+    if (reduce) { setPhase('open'); return; }
+    setPhase('forming'); later(() => setPhase('open'), 2200);
+  }
+  function closeTub() { if (phase !== 'open') return; setPhase('closing'); later(() => setPhase('idle'), 520); }
+  useEffect(() => {
+    if (phase !== 'open') return undefined;
+    let fine = true; try { fine = window.matchMedia('(pointer: fine)').matches; } catch { /* ignore */ }
+    const t = setTimeout(() => { if (fine && emailRef.current) emailRef.current.focus({ preventScroll: true }); }, 60);
+    return () => clearTimeout(t);
+  }, [phase]);
+  useEffect(() => {
+    if (!CHRISTMAS_LOGIN) return undefined;
+    const k = (e) => { if (e.key === 'Escape') closeTub(); };
+    window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
+  }, [phase]);
+  useEffect(() => { if (!shake) return undefined; setShaking(true); const t = setTimeout(() => setShaking(false), 450); return () => clearTimeout(t); }, [shake]);
   useEffect(() => { const on = () => { setWide(isWide()); setWideScreen(isSplitScreen()); }; window.addEventListener('resize', on); return () => window.removeEventListener('resize', on); }, []);
   const useWide = wide && !!film.wide && !failed;
   const vsrc = useWide ? film.wide : (film.src || film.wide);
@@ -115,8 +144,44 @@ export default function Login() {
       </header>
 
       <main className="vl-center">
-        <div key={shake} className={'vl-formwrap' + (shake ? ' shake' : '')}>
-          <form className="vl-form" onSubmit={submit}>
+        <div key={CHRISTMAS_LOGIN ? 'tub' : shake}
+          className={'vl-formwrap' + (CHRISTMAS_LOGIN ? ' tub' + (phase !== 'idle' && phase !== 'closing' ? ' shown' : '') : '') + ((CHRISTMAS_LOGIN ? shaking : shake) ? ' shake' : '')}
+          data-phase={CHRISTMAS_LOGIN ? phase : undefined}>
+          {CHRISTMAS_LOGIN && (
+            <>
+              <svg className="vl-defs" aria-hidden="true" focusable="false">
+                <defs>
+                  <clipPath id="vlTubClip" clipPathUnits="objectBoundingBox"><path d="M0.01,0 H0.99 L0.933,0.95 Q0.93,1 0.87,1 H0.13 Q0.07,1 0.067,0.95 Z" /></clipPath>
+                  <filter id="vlGoo" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b" />
+                    <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" />
+                  </filter>
+                </defs>
+              </svg>
+              <div className="vl-water" aria-hidden="true"><i className="lvl" /></div>
+              <svg className="vl-tubline" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <defs><linearGradient id="vlStroke" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#fff" stopOpacity=".9" /><stop offset=".35" stopColor="#fff" stopOpacity=".2" />
+                  <stop offset=".7" stopColor="#fff" stopOpacity=".12" /><stop offset="1" stopColor="#fff" stopOpacity=".65" />
+                </linearGradient></defs>
+                <path d="M1,0 H99 L93.3,95 Q93,100 87,100 H13 Q7,100 6.7,95 Z" fill="none" stroke="url(#vlStroke)" strokeWidth="1.4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+              </svg>
+              <div className="vl-rim" aria-hidden="true" />
+              <button type="button" className="vl-x" aria-label="Close login" onClick={closeTub}>
+                <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M2 2l8 8M10 2l-8 8" /></svg>
+              </button>
+              <div className="vl-splash" aria-hidden="true">
+                <i className="core" />
+                {DROPS.map(([dx, dy, sz, d], n) => <i key={n} className="dr" style={{ '--dx': dx + 'px', '--dy': dy + 'px', '--sz': sz + 'px', '--d': d + 's' }} />)}
+                <b className="rip r1" /><b className="rip r2" /><b className="rip r3" />
+              </div>
+              <button type="button" className="vl-fab" onClick={openTub} aria-label="Open login">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M12 3s6 6.2 6 10.5A6 6 0 0 1 6 13.5C6 9.2 12 3 12 3z" /></svg>
+                Login
+              </button>
+            </>
+          )}
+          <form className={'vl-form' + (CHRISTMAS_LOGIN ? ' tubform' : '')} onSubmit={submit}>
             {CHRISTMAS_LOGIN && <div className="vl-eyebrow"><i />Season&apos;s greetings<i /></div>}
             <h2>{mode === 'reset' ? 'Reset password' : 'Welcome back'}</h2>
             <p className="vl-sub">{mode === 'reset' ? "We'll email you a reset link." : 'Sign in with the login shared by DCC MIS.'}</p>
@@ -135,7 +200,7 @@ export default function Login() {
             <label htmlFor="em">Work email
               <span className={'vl-field' + (err && !ok ? ' bad' : '')}>
                 {Icon.mail()}
-                <input id="em" type="email" autoComplete="username" required placeholder="name@yourbrand.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+                <input id="em" ref={emailRef} type="email" autoComplete="username" required placeholder="name@yourbrand.com" value={email} onChange={(e) => setEmail(e.target.value)} />
               </span>
             </label>
             {mode === 'login' && (
