@@ -21,7 +21,14 @@ const DOOM_FILMS = [
   // { key: 'london-dairy', brand: 'London Dairy', dot: '#c9a24a', wide: '/brand/doom-london-dairy-wide.mp4', wideposter: '/brand/doom-london-dairy-wide.jpg', src: '/brand/doom-london-dairy.mp4', poster: '/brand/doom-london-dairy.jpg', line: 'Every tub, every outlet, under one crown.' },
   // { key: 'pluckk', brand: 'Pluckk', dot: '#5fbf6a', wide: '/brand/doom-pluckk-wide.mp4', wideposter: '/brand/doom-pluckk-wide.jpg', src: '/brand/doom-pluckk.mp4', poster: '/brand/doom-pluckk.jpg', line: 'Fresh from the field, tracked to the last crate.' },
 ];
-const FILMS = DOOM_LOGIN ? DOOM_FILMS : CLASSIC_FILMS;
+
+/* ---- Christmas login. Set CHRISTMAS_LOGIN = false after the season to get the previous page back. ---- */
+const CHRISTMAS_LOGIN = true;
+const CHRISTMAS_FILMS = [
+  { key: 'christmas', brand: 'DCC', dot: '#c8102e', src: '/brand/christmas-login.mp4', poster: '/brand/christmas-login.jpg',
+    line: 'Merry Christmas. Every brand, in one place.' }
+];
+const FILMS = CHRISTMAS_LOGIN ? CHRISTMAS_FILMS : DOOM_LOGIN ? DOOM_FILMS : CLASSIC_FILMS;
 const isSplitScreen = () => { try { return window.matchMedia('(min-aspect-ratio: 1/1) and (min-width: 1100px)').matches; } catch { return false; } };
 const isWide = () => { try { return window.matchMedia('(min-aspect-ratio: 1/1)').matches; } catch { return true; } };
 
@@ -91,7 +98,7 @@ export default function Login() {
 
   const ok = err.startsWith('ok:');
   return (
-    <div className={'vlogin' + (DOOM_LOGIN ? ' doom' : '') + (split ? ' split' : '')}>
+    <div className={'vlogin' + (CHRISTMAS_LOGIN ? ' xmas' : DOOM_LOGIN ? ' doom' : '') + (split ? ' split' : '')}>
       <div className="vl-bg" aria-hidden="true">
         {split && <video className="vl-blur" key={'b' + film.key + vsrc} src={vsrc} poster={vposter} autoPlay muted loop playsInline preload="auto" />}
         <div className="vl-stage">

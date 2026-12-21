@@ -829,3 +829,18 @@ button.brandchip:hover { border-color: rgba(94,106,210,0.5); }
 .vlogin.split .vl-center { justify-items:center; padding-left: calc(var(--stage-l) + var(--stage-w) - var(--pad-x)); }
 .vlogin.split .vl-foot { flex-direction:column; align-items:center; justify-content:flex-end; gap:10px; text-align:center; padding-left: calc(var(--stage-l) + var(--stage-w) - var(--pad-x)); }
 .vlogin.split .vl-foot h1 { text-align:center; }
+
+/* ===== Christmas login (Dec 2026). Only applies when Login.jsx has CHRISTMAS_LOGIN = true ===== */
+.vlogin.xmas { background: #140b07; }
+.vlogin.xmas .vl-shade { background: linear-gradient(180deg, rgba(0,0,0,.45), rgba(0,0,0,0) 24%, rgba(0,0,0,0) 55%, rgba(12,5,3,.82)); }
+.vlogin.xmas .vl-form { background: rgba(30,10,8,.72); border: 1px solid rgba(230,196,106,.45); }
+.vlogin.xmas .vl-form h2 { color: #f4d98b; font-family: Fraunces, Georgia, serif; }
+.vlogin.xmas .vl-form .vl-btn[type="submit"] { background: linear-gradient(180deg, #d9243c, #a50f26); color: #fff; border: 1px solid rgba(244,217,139,.6); }
+.vlogin.xmas .vl-foot h1 { font-family: Fraunces, Georgia, serif; color: #fff4d6; }
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .vlogin.xmas .vl-center { justify-items: end; padding-right: clamp(0px, 3vw, 56px); }
+}
+@media (max-aspect-ratio: 1/1) {
+  .vlogin.xmas .vl-stage { bottom: auto; height: 46dvh; overflow: hidden; -webkit-mask-image: linear-gradient(#000 80%, transparent); mask-image: linear-gradient(#000 80%, transparent); }
+  .vlogin.xmas .vl-center { align-content: start; padding-top: calc(46dvh - 110px); }
+}
