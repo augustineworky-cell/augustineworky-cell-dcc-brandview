@@ -1,5 +1,4 @@
 import { useMemo, useRef, useState } from 'react';
-import * as XLSX from 'xlsx';
 import { supabase, logActivity } from '../supabase.js';
 import { rs, inr, fmtD } from '../lib/format.js';
 import { parseSfaWorkbook } from '../lib/sfaRecon.js';
@@ -23,11 +22,58 @@ async function sha256(file) {
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
+/* The uploaded workbook is kept with the upload, so "Download report" returns it exactly as it was made. */
+const toBase64 = (file) => new Promise((ok, fail) => {
+  const r = new FileReader();
+  r.onload = () => ok(String(r.result).split(',')[1]);
+  r.onerror = () => fail(new Error('Could not read the file.'));
+  r.readAsDataURL(file);
+});
+
+function saveBlob(data, name) {
+  const url = URL.createObjectURL(new Blob([data], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/* Same columns and look as the Recon tabs of the report. */
+const COLUMNS = [
+  ['How matched', 14, (r) => r.match_basis], ['Party (Tally)  /  SFA name if different', 42, (r) => r.party_display],
+  ['Tally bill no.', 17, (r) => r.tally_document_nos.join(', ')], ['SFA invoice no.', 18, (r) => r.sfa_invoice_nos.join(', ')],
+  ['PO no.', 18, (r) => r.po_refs.join(', ')], ['Tally date', 12, (r) => toDate(r.tally_dates[0]), 'date'], ['SFA date', 12, (r) => toDate(r.sfa_dates[0]), 'date'],
+  ['Tally pcs', 10, (r) => Number(r.tally_qty), 'num'], ['SFA pcs', 10, (r) => Number(r.sfa_qty), 'num'],
+  ['Tally amount (no GST)', 15, (r) => Number(r.tally_amount), 'num'], ['SFA amount (no GST)', 15, (r) => Number(r.sfa_amount), 'num'],
+  ['Difference (Tally - SFA)', 15, (r) => Number(r.difference_amount), 'num'], ['Status', 17, (r) => r.status], ['Problem type', 24, (r) => r.problem_type],
+  ['What happened (in simple words)', 60, (r) => r.what_happened], ['Possible same bill (check this)', 34, (r) => r.possible_same_bill],
+  ['What to do', 60, (r) => r.action_required], ['Who fixes', 26, (r) => r.owner], ['Since 19 Dec', 22, (r) => r.since_dec19], ['Warehouse', 11, (r) => r.location]
+];
+const toDate = (s) => (s ? new Date(`${s}T00:00:00Z`) : null);
+
+async function downloadList(rows, name) {
+  const ExcelJS = (await import('exceljs')).default;
+  const wb = new ExcelJS.Workbook();
+  const ws = wb.addWorksheet('SFA vs Tally', { views: [{ state: 'frozen', ySplit: 1 }] });
+  ws.columns = COLUMNS.map(([header, width]) => ({ header, width }));
+  rows.forEach((r) => ws.addRow(COLUMNS.map(([, , get]) => get(r) ?? null)));
+  COLUMNS.forEach(([, , , kind], i) => {
+    if (kind) ws.getColumn(i + 1).numFmt = kind === 'date' ? 'dd-mm-yyyy' : '#,##0.00;[Red]-#,##0.00';
+  });
+  ws.getRow(1).eachCell((c) => {
+    c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF1F3864' } };
+    c.alignment = { wrapText: true, vertical: 'middle' };
+  });
+  ws.autoFilter = { from: { row: 1, column: 1 }, to: { row: 1, column: COLUMNS.length } };
+  saveBlob(await wb.xlsx.writeBuffer(), name);
+}
+
 async function saveUpload(file, parsed, step) {
   const received = parsed.lines.length + parsed.recon.length + parsed.returns.length;
   const up = check(await supabase.from('sfa_tally_uploads').insert({
     file_name: file.name.slice(0, 200), file_sha256: await sha256(file), status: 'processing',
-    source_period_from: parsed.from, source_period_to: parsed.to, rows_received: received, metadata: parsed.metadata
+    source_period_from: parsed.from, source_period_to: parsed.to, rows_received: received, metadata: { ...parsed.metadata, file: await toBase64(file) }
   }).select('id').single());
   try {
     let done = 0;
@@ -61,7 +107,7 @@ export default function SfaTally({ ctx }) {
   const input = useRef(null);
 
   const uploads = useLoad(async () => check(await supabase.from('sfa_tally_uploads')
-    .select('id, file_name, created_at, metadata').eq('status', 'completed').order('created_at', { ascending: false }).limit(12)), []);
+    .select('id, file_name, created_at, asOf:metadata->>asOf, summary:metadata->summary, waiting:metadata->waiting').eq('status', 'completed').order('created_at', { ascending: false }).limit(12)), []);
   const current = (uploads.data || []).find((u) => u.id === pick) || uploads.data?.[0];
   const bills = useLoad(() => (current ? fetchRows(current.id) : Promise.resolve([])), [current?.id]);
 
@@ -95,16 +141,20 @@ export default function SfaTally({ ctx }) {
       .sort((a, b) => Math.abs(b.difference_amount) - Math.abs(a.difference_amount));
   }, [scope, type, q]);
 
-  function exportRows() {
-    const ws = XLSX.utils.json_to_sheet(rows.map((r) => ({
-      Warehouse: r.location, Party: r.party_display, 'Tally bill': r.tally_document_nos.join(', '), 'SFA invoice': r.sfa_invoice_nos.join(', '), PO: r.po_refs.join(', '),
-      'Tally pcs': Number(r.tally_qty), 'SFA pcs': Number(r.sfa_qty), 'Tally amount': Number(r.tally_amount), 'SFA amount': Number(r.sfa_amount), Difference: Number(r.difference_amount),
-      Status: r.status, Problem: r.problem_type, 'What happened': r.what_happened, 'What to do': r.action_required, 'Who fixes': r.owner
-    })));
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'SFA vs Tally');
-    XLSX.writeFile(wb, `SFA vs Tally ${loc || 'All'}.xlsx`);
-    logActivity('export', { page: 'sfa' });
+  async function downloadReport() {
+    try {
+      const data = check(await supabase.from('sfa_tally_uploads').select('file:metadata->>file').eq('id', current.id).single());
+      if (!data.file) { ctx.notify('This upload has no saved file. Upload the report once more.', true); return; }
+      saveBlob(Uint8Array.from(atob(data.file), (c) => c.charCodeAt(0)), current.file_name);
+      logActivity('export', { page: 'sfa' });
+    } catch (e) { ctx.notify(e.message, true); }
+  }
+
+  async function exportRows() {
+    try {
+      await downloadList(rows, `SFA vs Tally list ${loc || 'All'}.xlsx`);
+      logActivity('export', { page: 'sfa' });
+    } catch (e) { ctx.notify(e.message, true); }
   }
 
   const head = (
@@ -122,7 +172,8 @@ export default function SfaTally({ ctx }) {
             {uploads.data.map((u) => <option key={u.id} value={u.id}>{new Date(u.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</option>)}
           </select>
         )}
-        <button className="btn" disabled={!rows.length} onClick={exportRows}>{Icon.download()} Export</button>
+        <button className="btn" disabled={!current} onClick={downloadReport}>{Icon.download()} Download report</button>
+        <button className="btn" disabled={!rows.length} onClick={exportRows}>{Icon.download()} This list</button>
         <button className="btn btn-pri" disabled={!!busy} onClick={() => input.current.click()}>{busy ? <span className="spinner" /> : Icon.upload(15)} {busy || 'Upload report'}</button>
         <input ref={input} type="file" accept=".xlsx" style={{ display: 'none' }} onChange={(e) => { onFile(e.target.files[0]); e.target.value = ''; }} />
       </div>
@@ -134,7 +185,7 @@ export default function SfaTally({ ctx }) {
   if (uploads.loading || (current && bills.loading)) return <main className="page">{head}<LoadingCard rows={10} /></main>;
   if (!current) return <main className="page">{head}<div className="card"><Empty title="No report uploaded yet" text="Use Upload report and choose the updated SFA vs TALLY Excel file." /></div></main>;
 
-  const sum = current.metadata?.summary || {};
+  const sum = current.summary || {};
   const total = (k) => (loc ? [loc] : ['Okhla', 'Gurgaon']).reduce((s, l) => s + (sum[l]?.[k] || 0), 0);
   const billSum = (k) => scope.reduce((s, r) => s + Number(r[k]), 0);
   const matched = scope.filter((r) => r.problem_type === 'Matched').length;
@@ -142,12 +193,12 @@ export default function SfaTally({ ctx }) {
   const tally = ctx.brand ? billSum('tally_amount') : total('tallyNet');
   const sfa = ctx.brand ? billSum('sfa_amount') : total('sfaNet');
   const basis = ctx.brand ? 'Bill total, before returns' : 'After returns / credit notes';
-  const waiting = (current.metadata?.waiting || []).filter((w) => (!loc || w.location === loc) && (!ctx.brand || w.brandIds.includes(ctx.brand)));
+  const waiting = (current.waiting || []).filter((w) => (!loc || w.location === loc) && (!ctx.brand || w.brandIds.includes(ctx.brand)));
 
   return (
     <main className="page">
       {head}
-      <p className="sub">{current.metadata?.asOf} · File: {current.file_name}</p>
+      <p className="sub">{current.asOf} · File: {current.file_name}</p>
       <section className="kpis">
         <div className="card kpi"><span className="lbl">Tally</span><span className="val">{rs(tally)}</span><span className="sub">{basis}</span></div>
         <div className="card kpi"><span className="lbl">SFA</span><span className="val">{rs(sfa)}</span><span className="sub">{basis}</span></div>
