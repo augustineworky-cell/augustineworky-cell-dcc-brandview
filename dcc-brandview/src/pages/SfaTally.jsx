@@ -4,6 +4,7 @@ import { rs, inr, fmtD } from '../lib/format.js';
 import { parseSfaWorkbook } from '../lib/sfaRecon.js';
 import SfaCharts from '../components/SfaCharts.jsx';
 import { useLoad, LoadingCard, Empty, ErrorState, Icon } from '../components/ui.jsx';
+import './sfaGlass.css';
 
 const CHUNK = 500;
 const PAGE = 100;
@@ -184,9 +185,9 @@ export default function SfaTally({ ctx }) {
   );
 
   const error = uploads.error || bills.error;
-  if (error) return <main className="page">{head}<div className="card"><ErrorState message={error} onRetry={() => { uploads.reload(); bills.reload(); }} /></div></main>;
-  if (uploads.loading || (current && bills.loading)) return <main className="page">{head}<LoadingCard rows={10} /></main>;
-  if (!current) return <main className="page">{head}<div className="card"><Empty title="No report uploaded yet" text="Use Upload report and choose the updated SFA vs TALLY Excel file." /></div></main>;
+  if (error) return <main className="page sg">{head}<div className="card"><ErrorState message={error} onRetry={() => { uploads.reload(); bills.reload(); }} /></div></main>;
+  if (uploads.loading || (current && bills.loading)) return <main className="page sg">{head}<LoadingCard rows={10} /></main>;
+  if (!current) return <main className="page sg">{head}<div className="card"><Empty title="No report uploaded yet" text="Use Upload report and choose the updated SFA vs TALLY Excel file." /></div></main>;
 
   const sum = current.summary || {};
   const total = (k) => (loc ? [loc] : ['Okhla', 'Gurgaon']).reduce((s, l) => s + (sum[l]?.[k] || 0), 0);
@@ -204,14 +205,24 @@ export default function SfaTally({ ctx }) {
   const totals = Object.fromEntries(locations.map((l) => [l, { tally: byLoc(l, 'tally_amount', 'tallyNet'), sfa: byLoc(l, 'sfa_amount', 'sfaNet') }]));
 
   return (
-    <main className="page">
+    <main className="page sg">
       {head}
       <p className="sub">{current.asOf} · File: {current.file_name}</p>
-      <section className="kpis">
-        <div className="card kpi"><span className="lbl">Tally</span><span className="val">{rs(tally)}</span><span className="sub">{basis}</span></div>
-        <div className="card kpi"><span className="lbl">SFA</span><span className="val">{rs(sfa)}</span><span className="sub">{basis}</span></div>
-        <div className="card kpi glow"><span className="lbl">Gap (Tally − SFA)</span><span className="val">{rs(tally - sfa)}</span><span className="sub">{tally >= sfa ? 'Tally is higher' : 'SFA is higher'}</span></div>
-        <div className="card kpi"><span className="lbl">Bills matched</span><span className="val">{scope.length ? (matched / scope.length * 100).toFixed(1) : 0}%</span><span className="sub">{inr(matched)} of {inr(scope.length)}</span></div>
+      <section className="sg-hero">
+        <div className="card sg-gap">
+          <div>
+            <span className="sg-lbl">Gap (Tally − SFA)</span>
+            <strong>{rs(tally - sfa)}</strong>
+            <span className="sg-lbl">{tally >= sfa ? 'Tally is higher' : 'SFA is higher'}</span>
+          </div>
+          <div className="sg-vs" aria-hidden="true">
+            <span>Tally</span><span><i style={{ width: `${Math.max(tally, 0) / Math.max(tally, sfa, 1) * 100}%` }} /></span>
+            <span>SFA</span><span><i className="b" style={{ width: `${Math.max(sfa, 0) / Math.max(tally, sfa, 1) * 100}%` }} /></span>
+          </div>
+        </div>
+        <div className="card sg-tile"><span className="sg-lbl">Tally</span><b>{rs(tally)}</b><span className="sub">{basis}</span></div>
+        <div className="card sg-tile"><span className="sg-lbl">SFA</span><b>{rs(sfa)}</b><span className="sub">{basis}</span></div>
+        <div className="card sg-tile sg-wide"><span className="sg-lbl">Bills with a problem</span><b>{inr(scope.length - matched)}</b><span className="sub">out of {inr(scope.length)} bills</span></div>
       </section>
 
       <SfaCharts rows={scope} locations={locations} totals={totals} gap={tally - sfa} type={type}
