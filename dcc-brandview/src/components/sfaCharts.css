@@ -1,0 +1,51 @@
+.sx { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 12px; }
+.sx-4 { grid-column: span 4; } .sx-8 { grid-column: span 8; } .sx-12 { grid-column: span 12; }
+.sx .pos { background: var(--accent); }
+.sx .neg { background: var(--green); }
+.sx-legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); }
+.sx-legend span { display: flex; align-items: center; gap: 6px; }
+.sx-legend i { width: 9px; height: 9px; border-radius: 2px; }
+
+.sx-div { list-style: none; margin: 0; padding: 0; }
+.sx-div button { width: 100%; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 2fr) 110px; align-items: center; gap: 12px; padding: 6px 8px; border: 0; border-radius: 8px; background: transparent; color: var(--text); text-align: left; }
+.sx-div button:hover, .sx-div button.on { background: var(--hover); }
+.sx-name { font-size: 13px; line-height: 1.3; overflow-wrap: anywhere; }
+.sx-name small { display: block; font-size: 11px; color: var(--muted); }
+.sx-track { position: relative; height: 14px; }
+.sx-track::before { content: ''; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); opacity: .4; }
+.sx-track i { position: absolute; top: 0; bottom: 0; min-width: 2px; transform-origin: left; animation: fillx .7s var(--ease) both; }
+.sx-track i.pos { left: 50%; border-radius: 0 4px 4px 0; }
+.sx-track i.neg { right: 50%; border-radius: 4px 0 0 4px; transform-origin: right; }
+.sx-amt { font-size: 13px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.sx-tie { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.sx-tie b { color: var(--text); font-weight: 600; }
+
+.sx-donut { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.sx-donut svg { width: 170px; max-width: 100%; }
+.sx-donut circle { fill: none; stroke-width: 14; }
+.sx-donut .bg { stroke: var(--hover); }
+.sx-donut .fg { stroke: var(--accent); }
+.sx-donut text { fill: var(--text); font-size: 20px; font-weight: 600; text-anchor: middle; }
+.sx-donut dl { width: 100%; margin: 0; }
+.sx-donut dl div { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid var(--line-2); font-size: 13px; }
+.sx-donut dt { color: var(--muted); } .sx-donut dd { margin: 0; font-weight: 600; }
+
+.sx-loc + .sx-loc { margin-top: 22px; }
+.sx-loc-h { display: flex; justify-content: space-between; margin-bottom: 8px; }
+.sx-row { display: grid; grid-template-columns: 38px minmax(0, 1fr) 62px; align-items: center; gap: 10px; font-size: 12px; margin-top: 6px; }
+.sx-row > :last-child { text-align: right; font-weight: 600; }
+.sx-bar { height: 16px; background: var(--hover); border-radius: 4px; overflow: hidden; }
+.sx-bar i { display: block; height: 100%; transform-origin: left; animation: fillx .7s var(--ease) both; }
+
+.sx-cols { display: flex; gap: 3px; height: 240px; overflow-x: auto; }
+.sx-col { flex: 1 0 14px; display: flex; flex-direction: column; min-width: 0; }
+.sx-col > div { flex: 1; display: flex; align-items: flex-end; justify-content: center; gap: 1px; border-bottom: 1px solid var(--line); }
+.sx-col i { flex: 1; max-width: 14px; border-radius: 3px 3px 0 0; transform-origin: bottom; animation: grow .7s var(--ease) both; }
+.sx-col:hover > div { background: var(--hover); }
+.sx-col span { height: 20px; padding-top: 4px; font-size: 10px; color: var(--muted); white-space: nowrap; }
+
+@media (max-width: 1000px) { .sx-4, .sx-8 { grid-column: span 12; } }
+@media (max-width: 600px) {
+  .sx-div button { grid-template-columns: minmax(0, 1fr) auto; }
+  .sx-track { grid-column: 1 / -1; grid-row: 2; }
+}

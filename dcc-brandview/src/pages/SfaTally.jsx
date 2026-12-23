@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { supabase, logActivity } from '../supabase.js';
 import { rs, inr, fmtD } from '../lib/format.js';
 import { parseSfaWorkbook } from '../lib/sfaRecon.js';
+import SfaCharts from '../components/SfaCharts.jsx';
 import { useLoad, LoadingCard, Empty, ErrorState, Icon } from '../components/ui.jsx';
 
 const CHUNK = 500;
@@ -105,6 +106,8 @@ export default function SfaTally({ ctx }) {
   const [limit, setLimit] = useState(PAGE);
   const [open, setOpen] = useState(null);
   const input = useRef(null);
+  const list = useRef(null);
+  const showList = () => { setLimit(PAGE); list.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 
   const uploads = useLoad(async () => check(await supabase.from('sfa_tally_uploads')
     .select('id, file_name, created_at, asOf:metadata->>asOf, summary:metadata->summary, waiting:metadata->waiting').eq('status', 'completed').order('created_at', { ascending: false }).limit(12)), []);
@@ -195,6 +198,11 @@ export default function SfaTally({ ctx }) {
   const basis = ctx.brand ? 'Bill total, before returns' : 'After returns / credit notes';
   const waiting = (current.waiting || []).filter((w) => (!loc || w.location === loc) && (!ctx.brand || w.brandIds.includes(ctx.brand)));
 
+  // per warehouse, worked out the same way as the Tally and SFA cards
+  const locations = loc ? [loc] : ['Okhla', 'Gurgaon'];
+  const byLoc = (l, col, key) => (ctx.brand ? scope.filter((r) => r.location === l).reduce((s, r) => s + Number(r[col]), 0) : sum[l]?.[key] || 0);
+  const totals = Object.fromEntries(locations.map((l) => [l, { tally: byLoc(l, 'tally_amount', 'tallyNet'), sfa: byLoc(l, 'sfa_amount', 'sfaNet') }]));
+
   return (
     <main className="page">
       {head}
@@ -206,7 +214,11 @@ export default function SfaTally({ ctx }) {
         <div className="card kpi"><span className="lbl">Bills matched</span><span className="val">{scope.length ? (matched / scope.length * 100).toFixed(1) : 0}%</span><span className="sub">{inr(matched)} of {inr(scope.length)}</span></div>
       </section>
 
-      <section className="card">
+      <SfaCharts rows={scope} locations={locations} totals={totals} gap={tally - sfa} type={type}
+        onType={(k) => { setType(k); setQ(''); showList(); }}
+        onParty={(name) => { setType('problems'); setQ(name); showList(); }} />
+
+      <section className="card" ref={list} style={{ scrollMarginTop: 80 }}>
         <div className="card-h">
           <div className="chips">
             <button className={'chip' + (type === 'problems' ? ' on' : '')} onClick={() => { setType('problems'); setLimit(PAGE); }}>All problems {scope.length - matched}</button>
