@@ -11,7 +11,7 @@ export const PAGES = [
   { id: 'products', label: 'Products', icon: Icon.box },
   { id: 'outlets', label: 'Outlets', icon: Icon.store },
   { id: 'invoices', label: 'Invoices', icon: Icon.doc },
-  { id: 'downloads', label: 'Downloads', icon: Icon.download, to: 'overview' }
+  { id: 'sfa', label: 'SFA vs Tally', icon: Icon.stack, adminOnly: true }
 ];
 
 export function TopBar({ page, go, profile, brands, brandId, setBrandId, onSignOut }) {
@@ -52,8 +52,8 @@ export function TopBar({ page, go, profile, brands, brandId, setBrandId, onSignO
       )}
       <div className="navlinks" ref={navRef} onMouseLeave={rest}>
         {pill && <span className="nav-pill" aria-hidden="true" style={pill} />}
-        {PAGES.map((p) => (
-          <button key={p.id} className={'tlink' + (page === p.id ? ' on' : '')} aria-current={page === p.id ? 'page' : undefined} onMouseEnter={(e) => moveTo(e.currentTarget)} onFocus={(e) => moveTo(e.currentTarget)} onBlur={rest} onClick={() => go(p.to || p.id)}>{p.label}</button>
+        {PAGES.filter((p) => isAdmin || !p.adminOnly).map((p) => (
+          <button key={p.id} className={'tlink' + (page === p.id ? ' on' : '')} aria-current={page === p.id ? 'page' : undefined} onMouseEnter={(e) => moveTo(e.currentTarget)} onFocus={(e) => moveTo(e.currentTarget)} onBlur={rest} onClick={() => go(p.id)}>{p.label}</button>
         ))}
         {isAdmin && <button className={'tlink' + (page === 'admin' ? ' on' : '')} onMouseEnter={(e) => moveTo(e.currentTarget)} onFocus={(e) => moveTo(e.currentTarget)} onBlur={rest} onClick={() => go('admin')}>Admin</button>}
       </div>
@@ -82,11 +82,11 @@ export function TopBar({ page, go, profile, brands, brandId, setBrandId, onSignO
 }
 
 export function TabBar({ page, go, isAdmin }) {
-  const items = isAdmin ? [...PAGES, { id: 'admin', label: 'Admin', icon: Icon.upload }] : PAGES;
+  const items = isAdmin ? [...PAGES, { id: 'admin', label: 'Admin', icon: Icon.upload }] : PAGES.filter((p) => !p.adminOnly);
   return (
     <nav className="tabbar" aria-label="Main">
       {items.map((p) => (
-        <button key={p.id} className={page === p.id ? 'on' : ''} aria-current={page === p.id ? 'page' : undefined} onClick={() => go(p.to || p.id)}>
+        <button key={p.id} className={page === p.id ? 'on' : ''} aria-current={page === p.id ? 'page' : undefined} onClick={() => go(p.id)}>
           {p.icon(20)}{p.label}
         </button>
       ))}

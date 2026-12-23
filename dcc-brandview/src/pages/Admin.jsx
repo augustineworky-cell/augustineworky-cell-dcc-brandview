@@ -463,8 +463,8 @@ function LoginsCard({ ctx, profiles, reload }) {
 
 
 /* ---------- Activity: who signed in, which tabs they opened, what they downloaded ---------- */
-const PAGE_NAME = { report: 'Sales report', po: 'PO & Appointments', stock: 'Stock', overview: 'Overview', products: 'Products', outlets: 'Outlets', invoices: 'Invoices', downloads: 'Downloads', admin: 'Admin' };
-const EXPORT_NAME = { 'sales-report': 'Sales report (month)', 'sales-report-lines': 'Sales report (line-wise)', 'po-appointments': 'PO & Appointments', stock: 'Stock', products: 'Products', outlets: 'Outlets', invoices: 'Invoices', 'all-lines': 'All sales lines' };
+const PAGE_NAME = { report: 'Sales report', po: 'PO & Appointments', stock: 'Stock', overview: 'Overview', products: 'Products', outlets: 'Outlets', invoices: 'Invoices', downloads: 'Downloads', sfa: 'SFA vs Tally', admin: 'Admin' };
+const EXPORT_NAME = { 'sales-report': 'Sales report (month)', 'sales-report-lines': 'Sales report (line-wise)', 'po-appointments': 'PO & Appointments', stock: 'Stock', products: 'Products', outlets: 'Outlets', invoices: 'Invoices', 'all-lines': 'All sales lines', sfa: 'SFA vs Tally' };
 const rangeTxt = (d) => (d && d.from && d.to ? ` · ${d.from} to ${d.to}` : d && d.month ? ` · ${d.month}` : '');
 function describe(a) {
   const d = a.detail || {};

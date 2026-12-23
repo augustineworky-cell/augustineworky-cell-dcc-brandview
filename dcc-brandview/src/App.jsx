@@ -12,6 +12,7 @@ import SalesReport from './pages/SalesReport.jsx';
 import Appointments from './pages/Appointments.jsx';
 import Stock from './pages/Stock.jsx';
 import Admin from './pages/Admin.jsx';
+import SfaTally from './pages/SfaTally.jsx';
 import { DownloadProgress } from './components/DownloadProgress.jsx';
 
 const pageFromHash = () => (window.location.hash.replace(/^#\/?/, '') || 'overview').split('?')[0];
@@ -137,7 +138,7 @@ export default function App() {
     openInvoices: (party) => { setInvSearch(party); go('invoices'); },
     viewAs: (id) => { setBrandId(id); go('overview'); }
   };
-  const view = page === 'admin' && isAdmin ? 'admin' : (['overview', 'products', 'outlets', 'invoices', 'report', 'po', 'stock'].includes(page) ? page : 'overview');
+  const view = (page === 'admin' || page === 'sfa') && isAdmin ? page : (['overview', 'products', 'outlets', 'invoices', 'report', 'po', 'stock'].includes(page) ? page : 'overview');
 
   return (
     <div className="app" data-theme={theme}>
@@ -150,6 +151,7 @@ export default function App() {
       {view === 'po' && <Appointments ctx={ctx} />}
       {view === 'stock' && <Stock ctx={ctx} />}
       {view === 'admin' && <Admin ctx={ctx} />}
+      {view === 'sfa' && <SfaTally ctx={ctx} />}
       <TabBar page={view} go={go} isAdmin={isAdmin} />
       <Toast toast={toast} />
       <DownloadProgress />

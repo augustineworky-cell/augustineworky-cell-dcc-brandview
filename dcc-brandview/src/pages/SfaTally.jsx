@@ -1,0 +1,217 @@
+import { useMemo, useRef, useState } from 'react';
+import * as XLSX from 'xlsx';
+import { supabase, logActivity } from '../supabase.js';
+import { rs, inr, fmtD } from '../lib/format.js';
+import { parseSfaWorkbook } from '../lib/sfaRecon.js';
+import { useLoad, LoadingCard, Empty, ErrorState, Icon } from '../components/ui.jsx';
+
+const CHUNK = 500;
+const PAGE = 100;
+const check = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
+
+async function fetchRows(uploadId) {
+  const out = [];
+  for (let start = 0; ; start += 1000) {
+    const data = check(await supabase.from('sfa_tally_reconciliation').select('*').eq('upload_id', uploadId).order('id').range(start, start + 999));
+    out.push(...data);
+    if (data.length < 1000) return out;
+  }
+}
+
+async function sha256(file) {
+  const hash = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
+  return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function saveUpload(file, parsed, step) {
+  const received = parsed.lines.length + parsed.recon.length + parsed.returns.length;
+  const up = check(await supabase.from('sfa_tally_uploads').insert({
+    file_name: file.name.slice(0, 200), file_sha256: await sha256(file), status: 'processing',
+    source_period_from: parsed.from, source_period_to: parsed.to, rows_received: received, metadata: parsed.metadata
+  }).select('id').single());
+  try {
+    let done = 0;
+    for (const [table, rows] of [['sfa_tally_source_lines', parsed.lines], ['sfa_tally_reconciliation', parsed.recon], ['sfa_tally_returns', parsed.returns]]) {
+      for (let i = 0; i < rows.length; i += CHUNK) {
+        const part = rows.slice(i, i + CHUNK).map((r) => ({ ...r, upload_id: up.id }));
+        check(await supabase.from(table).insert(part));
+        done += part.length;
+        step(`Saving ${done.toLocaleString('en-IN')} of ${received.toLocaleString('en-IN')} rows…`);
+      }
+    }
+    check(await supabase.from('sfa_tally_uploads').update({
+      status: 'completed', completed_at: new Date().toISOString(), rows_imported: done,
+      rows_unmapped: parsed.lines.filter((l) => !l.brand_id).length
+    }).eq('id', up.id));
+    return up.id;
+  } catch (e) {
+    await supabase.from('sfa_tally_uploads').delete().eq('id', up.id); // child rows are removed with it
+    throw e;
+  }
+}
+
+export default function SfaTally({ ctx }) {
+  const [pick, setPick] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [loc, setLoc] = useState(null);
+  const [type, setType] = useState('problems');
+  const [q, setQ] = useState('');
+  const [limit, setLimit] = useState(PAGE);
+  const [open, setOpen] = useState(null);
+  const input = useRef(null);
+
+  const uploads = useLoad(async () => check(await supabase.from('sfa_tally_uploads')
+    .select('id, file_name, created_at, metadata').eq('status', 'completed').order('created_at', { ascending: false }).limit(12)), []);
+  const current = (uploads.data || []).find((u) => u.id === pick) || uploads.data?.[0];
+  const bills = useLoad(() => (current ? fetchRows(current.id) : Promise.resolve([])), [current?.id]);
+
+  async function onFile(file) {
+    if (!file || busy) return;
+    try {
+      setBusy('Reading the report…');
+      const aliases = check(await supabase.from('sfa_tally_brand_aliases').select('source_system, source_brand_name, brand_id'));
+      const parsed = await parseSfaWorkbook(file, aliases);
+      if (!window.confirm(`${file.name}\n\n${parsed.recon.length.toLocaleString('en-IN')} bills found. Save to the app?`)) return;
+      const id = await saveUpload(file, parsed, setBusy);
+      setPick(id); uploads.reload();
+      ctx.notify('SFA vs Tally report saved');
+    } catch (e) {
+      ctx.notify(e.message, true);
+    } finally { setBusy(''); }
+  }
+
+  /* bills for the chosen warehouse + brand (brand picker is in the top bar) */
+  const scope = useMemo(() => (bills.data || []).filter((r) => (!loc || r.location === loc) && (!ctx.brand || (r.brand_ids || []).includes(ctx.brand))), [bills.data, loc, ctx.brand]);
+  const types = useMemo(() => {
+    const m = {};
+    for (const r of scope) if (r.problem_type !== 'Matched') { m[r.problem_type] = m[r.problem_type] || { n: 0, amt: 0 }; m[r.problem_type].n++; m[r.problem_type].amt += Number(r.difference_amount); }
+    return Object.entries(m).sort((a, b) => Math.abs(b[1].amt) - Math.abs(a[1].amt));
+  }, [scope]);
+  const rows = useMemo(() => {
+    const ql = q.trim().toLowerCase();
+    return scope
+      .filter((r) => (type === 'all' ? true : type === 'problems' ? r.problem_type !== 'Matched' : r.problem_type === type))
+      .filter((r) => !ql || [r.party_display, ...r.tally_document_nos, ...r.sfa_invoice_nos, ...r.po_refs].join(' ').toLowerCase().includes(ql))
+      .sort((a, b) => Math.abs(b.difference_amount) - Math.abs(a.difference_amount));
+  }, [scope, type, q]);
+
+  function exportRows() {
+    const ws = XLSX.utils.json_to_sheet(rows.map((r) => ({
+      Warehouse: r.location, Party: r.party_display, 'Tally bill': r.tally_document_nos.join(', '), 'SFA invoice': r.sfa_invoice_nos.join(', '), PO: r.po_refs.join(', '),
+      'Tally pcs': Number(r.tally_qty), 'SFA pcs': Number(r.sfa_qty), 'Tally amount': Number(r.tally_amount), 'SFA amount': Number(r.sfa_amount), Difference: Number(r.difference_amount),
+      Status: r.status, Problem: r.problem_type, 'What happened': r.what_happened, 'What to do': r.action_required, 'Who fixes': r.owner
+    })));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'SFA vs Tally');
+    XLSX.writeFile(wb, `SFA vs Tally ${loc || 'All'}.xlsx`);
+    logActivity('export', { page: 'sfa' });
+  }
+
+  const head = (
+    <header className="ph">
+      <div>
+        <div className="crumb">Admin · {ctx.brand ? ctx.brandName : 'Baskin Robbins + TBC'} · amounts without GST</div>
+        <h1>SFA vs Tally</h1>
+      </div>
+      <div className="controls">
+        <div className="seg" role="group" aria-label="Warehouse">
+          {[[null, 'All'], ['Okhla', 'Okhla'], ['Gurgaon', 'Gurgaon']].map(([v, l]) => <button key={l} className={loc === v ? 'on' : ''} onClick={() => { setLoc(v); setLimit(PAGE); }}>{l}</button>)}
+        </div>
+        {uploads.data?.length > 1 && (
+          <select aria-label="Report version" className="btn" value={current?.id || ''} onChange={(e) => setPick(e.target.value)}>
+            {uploads.data.map((u) => <option key={u.id} value={u.id}>{new Date(u.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</option>)}
+          </select>
+        )}
+        <button className="btn" disabled={!rows.length} onClick={exportRows}>{Icon.download()} Export</button>
+        <button className="btn btn-pri" disabled={!!busy} onClick={() => input.current.click()}>{busy ? <span className="spinner" /> : Icon.upload(15)} {busy || 'Upload report'}</button>
+        <input ref={input} type="file" accept=".xlsx" style={{ display: 'none' }} onChange={(e) => { onFile(e.target.files[0]); e.target.value = ''; }} />
+      </div>
+    </header>
+  );
+
+  const error = uploads.error || bills.error;
+  if (error) return <main className="page">{head}<div className="card"><ErrorState message={error} onRetry={() => { uploads.reload(); bills.reload(); }} /></div></main>;
+  if (uploads.loading || (current && bills.loading)) return <main className="page">{head}<LoadingCard rows={10} /></main>;
+  if (!current) return <main className="page">{head}<div className="card"><Empty title="No report uploaded yet" text="Use Upload report and choose the updated SFA vs TALLY Excel file." /></div></main>;
+
+  const sum = current.metadata?.summary || {};
+  const total = (k) => (loc ? [loc] : ['Okhla', 'Gurgaon']).reduce((s, l) => s + (sum[l]?.[k] || 0), 0);
+  const billSum = (k) => scope.reduce((s, r) => s + Number(r[k]), 0);
+  const matched = scope.filter((r) => r.problem_type === 'Matched').length;
+  // the Summary figures (with returns) cover both brands; one brand is shown bill-wise, before returns
+  const tally = ctx.brand ? billSum('tally_amount') : total('tallyNet');
+  const sfa = ctx.brand ? billSum('sfa_amount') : total('sfaNet');
+  const basis = ctx.brand ? 'Bill total, before returns' : 'After returns / credit notes';
+  const waiting = (current.metadata?.waiting || []).filter((w) => (!loc || w.location === loc) && (!ctx.brand || w.brandIds.includes(ctx.brand)));
+
+  return (
+    <main className="page">
+      {head}
+      <p className="sub">{current.metadata?.asOf} · File: {current.file_name}</p>
+      <section className="kpis">
+        <div className="card kpi"><span className="lbl">Tally</span><span className="val">{rs(tally)}</span><span className="sub">{basis}</span></div>
+        <div className="card kpi"><span className="lbl">SFA</span><span className="val">{rs(sfa)}</span><span className="sub">{basis}</span></div>
+        <div className="card kpi glow"><span className="lbl">Gap (Tally − SFA)</span><span className="val">{rs(tally - sfa)}</span><span className="sub">{tally >= sfa ? 'Tally is higher' : 'SFA is higher'}</span></div>
+        <div className="card kpi"><span className="lbl">Bills matched</span><span className="val">{scope.length ? (matched / scope.length * 100).toFixed(1) : 0}%</span><span className="sub">{inr(matched)} of {inr(scope.length)}</span></div>
+      </section>
+
+      <section className="card">
+        <div className="card-h">
+          <div className="chips">
+            <button className={'chip' + (type === 'problems' ? ' on' : '')} onClick={() => { setType('problems'); setLimit(PAGE); }}>All problems {scope.length - matched}</button>
+            {types.map(([k, v]) => <button key={k} className={'chip' + (type === k ? ' on' : '')} title={rs(v.amt)} onClick={() => { setType(k); setLimit(PAGE); }}>{k} {v.n}</button>)}
+            <button className={'chip' + (type === 'all' ? ' on' : '')} onClick={() => { setType('all'); setLimit(PAGE); }}>All bills {scope.length}</button>
+          </div>
+          <label className="search">{Icon.search(14)}<input placeholder="Search party, bill, invoice or PO" aria-label="Search" value={q} onChange={(e) => { setQ(e.target.value); setLimit(PAGE); }} /></label>
+        </div>
+        <div className="tblwrap">
+          <table className="tbl" style={{ minWidth: 980 }}>
+            <thead><tr><th>Party</th><th>Warehouse</th><th>Tally bill</th><th>SFA invoice</th><th className="r">Tally</th><th className="r">SFA</th><th className="r">Difference</th><th>Problem</th></tr></thead>
+            <tbody>
+              {rows.slice(0, limit).map((r) => [
+                <tr key={r.id} className="click" onClick={() => setOpen(open === r.id ? null : r.id)} aria-expanded={open === r.id}>
+                  <td style={{ fontWeight: 500 }}>{r.party_display}</td>
+                  <td className="t2">{r.location}</td>
+                  <td className="mono" style={{ fontSize: 12 }}>{r.tally_document_nos.join(', ') || '—'}</td>
+                  <td className="mono" style={{ fontSize: 12 }}>{r.sfa_invoice_nos.join(', ') || '—'}</td>
+                  <td className="r t2 nowrap">{rs(r.tally_amount)}</td>
+                  <td className="r t2 nowrap">{rs(r.sfa_amount)}</td>
+                  <td className="r nowrap" style={{ fontWeight: 600 }}>{rs(r.difference_amount)}</td>
+                  <td><span className="pill">{r.problem_type}</span></td>
+                </tr>,
+                open === r.id && (
+                  <tr key={r.id + '-d'}>
+                    <td colSpan={8}>
+                      <div>{r.what_happened}</div>
+                      <div><b>What to do:</b> {r.action_required} <span className="muted">({r.owner})</span></div>
+                      {r.possible_same_bill && <div><b>Check:</b> {r.possible_same_bill}</div>}
+                      <div className="sub">Pieces: Tally {inr(r.tally_qty)} · SFA {inr(r.sfa_qty)}{r.po_refs.length ? ` · PO ${r.po_refs.join(', ')}` : ''}{r.since_dec19 ? ` · ${r.since_dec19}` : ''}</div>
+                    </td>
+                  </tr>
+                )
+              ])}
+            </tbody>
+          </table>
+        </div>
+        {!rows.length && <Empty title="No bills match" text="Clear the search or pick another filter." />}
+        {rows.length > limit && <button className="btn" onClick={() => setLimit(limit + PAGE)}>Show more ({rows.length - limit} left)</button>}
+      </section>
+
+      {waiting.length > 0 && (
+        <section className="card">
+          <div className="card-h"><div><h2>Waiting for Tally data</h2><span className="sub">{waiting.length} SFA invoices · not counted in the gap</span></div></div>
+          <div className="tblwrap">
+            <table className="tbl" style={{ minWidth: 720 }}>
+              <thead><tr><th>Party</th><th>Warehouse</th><th>SFA invoice</th><th>PO ref</th><th>Date</th><th className="r">Amount</th><th>Why</th></tr></thead>
+              <tbody>
+                {waiting.map((w) => (
+                  <tr key={w.invoice}><td>{w.party}</td><td className="t2">{w.location}</td><td className="mono" style={{ fontSize: 12 }}>{w.invoice}</td><td className="t2">{w.po}</td><td className="t2">{w.date ? fmtD(w.date) : '—'}</td><td className="r nowrap">{rs(w.amount)}</td><td className="t2">{w.why}</td></tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+    </main>
+  );
+}
