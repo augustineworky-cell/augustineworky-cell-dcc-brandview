@@ -20,10 +20,18 @@ function place(keys, f) {
   return null; // hidden at this angle
 }
 
-export default function Stock360({ count = 72, loop = true, spots = [] }) {
+export default function Stock360({ count = 72, loop = true, spots = [], auto = false }) {
   const [f, setF] = useState(0);
   const [ready, setReady] = useState(0);
   const drag = useRef(null);
+  const [touched, setTouched] = useState(false);
+
+  // turn once by itself; stops as soon as the user drags or uses the arrow keys
+  useEffect(() => {
+    if (!auto || touched || ready < count || f >= count - 1) return undefined;
+    const t = setTimeout(() => setF(f + 1), 90);
+    return () => clearTimeout(t);
+  }, [auto, touched, ready, count, f]);
 
   useEffect(() => {
     setReady(0);
@@ -41,6 +49,7 @@ export default function Stock360({ count = 72, loop = true, spots = [] }) {
       const r = e.currentTarget.getBoundingClientRect();
       console.log([f, Math.round((100 * (e.clientX - r.left)) / r.width), Math.round((100 * (e.clientY - r.top)) / r.height)]);
     }
+    setTouched(true);
     drag.current = { x: e.clientX, f };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -50,7 +59,7 @@ export default function Stock360({ count = 72, loop = true, spots = [] }) {
   return (
     <div
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}
-      onKeyDown={(e) => { if (e.key === 'ArrowLeft') go(f - 1); if (e.key === 'ArrowRight') go(f + 1); }}
+      onKeyDown={(e) => { setTouched(true); if (e.key === 'ArrowLeft') go(f - 1); if (e.key === 'ArrowRight') go(f + 1); }}
       tabIndex={0} aria-label="360 degree stock view. Drag or use arrow keys."
       style={{ position: 'relative', cursor: 'grab', touchAction: 'pan-y', userSelect: 'none', borderRadius: 16, overflow: 'hidden' }}
     >
@@ -64,6 +73,7 @@ export default function Stock360({ count = 72, loop = true, spots = [] }) {
           </button>
         );
       })}
+      {auto && ready >= count && <span style={{ position: 'absolute', right: 12, top: 12, background: '#000a', color: '#fff', padding: '4px 10px', borderRadius: 8, pointerEvents: 'none' }}>Drag to rotate</span>}
       {ready < count && <span style={{ position: 'absolute', left: 12, bottom: 12, background: '#000a', color: '#fff', padding: '4px 10px', borderRadius: 8 }}>Loading {ready}/{count}</span>}
     </div>
   );

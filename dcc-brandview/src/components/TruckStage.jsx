@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { cloneElement, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 /* Full-screen opening of the Stock page: entry clip first, then the 360 view (children). */
@@ -18,7 +18,7 @@ export default function TruckStage({ onClose, children }) {
   return createPortal(
     <div style={{ position: 'fixed', inset: 0, zIndex: 80, background: '#dcd8cf', display: 'grid', placeItems: 'center' }}>
       <div style={box}>
-        {children}
+        {cloneElement(children, { auto: !intro })}
         {intro && (
           <video src="/truck-intro.mp4" autoPlay muted playsInline onEnded={end} onError={end}
             ref={(v) => { if (v) { v.muted = true; const p = v.play(); if (p) p.catch((e) => { if (e.name === 'NotAllowedError') end(); }); } }}
