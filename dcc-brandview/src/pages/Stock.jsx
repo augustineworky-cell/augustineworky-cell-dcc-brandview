@@ -4,7 +4,6 @@ import { supabase, logActivity } from '../supabase.js';
 import { inr, fmtDY, cleanItem, daysBetween } from '../lib/format.js';
 import { useLoad, LoadingCard, Empty, ErrorState, Icon } from '../components/ui.jsx';
 import { trackDownload } from '../components/DownloadProgress.jsx';
-import Stock360 from '../components/Stock360.jsx';
 import TruckStage from '../components/TruckStage.jsx';
 
 /*
@@ -213,7 +212,8 @@ const HERO = {
 /* ============================================================ */
 export default function Stock({ ctx }) {
   const [tab, setTab] = useState('dash');
-  const [truck, setTruck] = useState(true);       // full-screen truck view shown first
+  // full-screen truck intro: once a day, "Truck view" replays it
+  const [truck, setTruck] = useState(() => { try { return localStorage.getItem('truckSeen') !== new Date().toDateString(); } catch { return true; } });
   const [lead, setLead] = useState(7);
   const [grp, setGrp] = useState('');           // brand (only useful for admins)
   const [lvl, setLvl] = useState('oc');
@@ -226,6 +226,7 @@ export default function Stock({ ctx }) {
   const [lim, setLim] = useState(60);
   const [open, setOpen] = useState(null);
   const [dlBusy, setDlBusy] = useState(false);
+  const closeTruck = () => { try { localStorage.setItem('truckSeen', new Date().toDateString()); } catch { /* storage blocked */ } setTruck(false); };
   const scopeBrand = ctx.isAdmin ? ctx.brand : ctx.myBrandId;           // admin: chosen brand (or all) | brand user: own brand
   const brandKey = (ctx.brands || []).map((b) => b.id).join(',');
   const { data, error, loading, reload } = useLoad(() => fetchStock(scopeBrand, ctx.isAdmin, (ctx.brands || []).map((b) => b.id)), [scopeBrand, ctx.isAdmin, brandKey]);
@@ -328,20 +329,11 @@ export default function Stock({ ctx }) {
         {hero([[items.length, 'items'], [locs.length, 'warehouses'], [cc('out') + (cnt.critical || 0), 'need reorder']], tilePool)}
         {tabs}
         {truck && (
-          <TruckStage onClose={() => setTruck(false)}>
-          <Stock360 count={72} loop={false} spots={[
-            { id: 'xl1', label: 'Download Excel', onClick: () => { if (!dlBusy) download(); },
-              keys: [[0,33,59],[9,31,57],[18,30,56],[27,25,56],[32,27,55]] },
-            { id: 'xl2', label: 'Download Excel', onClick: () => { if (!dlBusy) download(); },
-              keys: [[49,76,50],[58,79,50],[71,75,52]] },
-            { id: 'st', label: 'Stock list', value: items.length, onClick: () => { setBand('all'); setTab('stock'); setTruck(false); },
-              keys: [[32,80,39],[36,70,35],[40,52,39],[45,32,39],[49,26,39],[54,21,37]] },
-            { id: 'wh1', label: 'Warehouses', value: locs.length, onClick: () => { setTab('wh'); setTruck(false); },
-              keys: [[0,43,20],[9,40,20],[18,37,22],[23,36,23]] },
-            { id: 'wh2', label: 'Warehouses', value: locs.length, onClick: () => { setTab('wh'); setTruck(false); },
-              keys: [[58,72,23],[71,66,22]] },
+          <TruckStage onClose={closeTruck} options={[
+            { label: 'Out of stock', value: cc('out'), color: BAND.out[1], onClick: () => { setBand('out'); setTab('stock'); closeTruck(); } },
+            { label: 'Critical', value: cnt.critical || 0, color: BAND.critical[1], onClick: () => { setBand('critical'); setTab('stock'); closeTruck(); } },
+            { label: 'Warehouses', value: locs.length, color: '#0f172a', onClick: () => { setTab('wh'); closeTruck(); } },
           ]} />
-          </TruckStage>
         )}
         <div className="sk-fbar">
           {groups.length > 1 && <Sel value={grp} onChange={setGrp} label="Brand" opts={[['', 'All brands'], ...groups]} />}
