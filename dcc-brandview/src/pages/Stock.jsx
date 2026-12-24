@@ -5,6 +5,7 @@ import { inr, fmtDY, cleanItem, daysBetween } from '../lib/format.js';
 import { useLoad, LoadingCard, Empty, ErrorState, Icon } from '../components/ui.jsx';
 import { trackDownload } from '../components/DownloadProgress.jsx';
 import Stock360 from '../components/Stock360.jsx';
+import TruckStage from '../components/TruckStage.jsx';
 
 /*
  * Stock (GoodsGuru look): Dashboard / Warehouses / Stock tabs in ONE file.
@@ -212,6 +213,7 @@ const HERO = {
 /* ============================================================ */
 export default function Stock({ ctx }) {
   const [tab, setTab] = useState('dash');
+  const [truck, setTruck] = useState(true);       // full-screen truck view shown first
   const [lead, setLead] = useState(7);
   const [grp, setGrp] = useState('');           // brand (only useful for admins)
   const [lvl, setLvl] = useState('oc');
@@ -295,7 +297,8 @@ export default function Stock({ ctx }) {
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><Ic d={d} s={16} />{l}</button>
         ))}
       </div>
-      <button className="sk-btn dark" disabled={dlBusy || !data || !data.rows.length} onClick={download}>{dlBusy ? <span className="spinner" /> : Icon.download()} {dlBusy ? 'Preparing…' : 'Download Excel'}</button>
+      <button className="sk-btn dark" disabled={dlBusy || !data || !data.rows.length} onClick={download}>{dlBusy ? <span className="spinner" /> : Icon.download()} {Icon.download()} {dlBusy ? 'Preparing…' : 'Download Excel'}</button>
+      <button className="sk-btn dark" onClick={() => { setTab('dash'); setTruck(true); }}>Truck view</button>
     </div>
   );
 
@@ -324,18 +327,22 @@ export default function Stock({ ctx }) {
       <>
         {hero([[items.length, 'items'], [locs.length, 'warehouses'], [cc('out') + (cnt.critical || 0), 'need reorder']], tilePool)}
         {tabs}
-        <Stock360 count={72} loop={false} spots={[
-          { id: 'xl1', label: 'Download Excel', onClick: () => { if (!dlBusy) download(); },
-            keys: [[0,33,59],[9,31,57],[18,30,56],[27,25,56],[32,27,55]] },
-          { id: 'xl2', label: 'Download Excel', onClick: () => { if (!dlBusy) download(); },
-            keys: [[49,76,50],[58,79,50],[71,75,52]] },
-          { id: 'st', label: 'Stock list', value: items.length, onClick: () => { setBand('all'); setTab('stock'); },
-            keys: [[32,80,39],[36,70,35],[40,52,39],[45,32,39],[49,26,39],[54,21,37]] },
-          { id: 'wh1', label: 'Warehouses', value: locs.length, onClick: () => setTab('wh'),
-            keys: [[0,43,20],[9,40,20],[18,37,22],[23,36,23]] },
-          { id: 'wh2', label: 'Warehouses', value: locs.length, onClick: () => setTab('wh'),
-            keys: [[58,72,23],[71,66,22]] },
-        ]} />
+        {truck && (
+          <TruckStage onClose={() => setTruck(false)}>
+          <Stock360 count={72} loop={false} spots={[
+            { id: 'xl1', label: 'Download Excel', onClick: () => { if (!dlBusy) download(); },
+              keys: [[0,33,59],[9,31,57],[18,30,56],[27,25,56],[32,27,55]] },
+            { id: 'xl2', label: 'Download Excel', onClick: () => { if (!dlBusy) download(); },
+              keys: [[49,76,50],[58,79,50],[71,75,52]] },
+            { id: 'st', label: 'Stock list', value: items.length, onClick: () => { setBand('all'); setTab('stock'); setTruck(false); },
+              keys: [[32,80,39],[36,70,35],[40,52,39],[45,32,39],[49,26,39],[54,21,37]] },
+            { id: 'wh1', label: 'Warehouses', value: locs.length, onClick: () => { setTab('wh'); setTruck(false); },
+              keys: [[0,43,20],[9,40,20],[18,37,22],[23,36,23]] },
+            { id: 'wh2', label: 'Warehouses', value: locs.length, onClick: () => { setTab('wh'); setTruck(false); },
+              keys: [[58,72,23],[71,66,22]] },
+          ]} />
+          </TruckStage>
+        )}
         <div className="sk-fbar">
           {groups.length > 1 && <Sel value={grp} onChange={setGrp} label="Brand" opts={[['', 'All brands'], ...groups]} />}
           <Sel value={lvl} onChange={setLvl} label="Show" opts={[['oc', 'Out + Critical'], ['out', 'Out only'], ['critical', 'Critical only'], ['ocl', 'Out, Critical + Low']]} />
