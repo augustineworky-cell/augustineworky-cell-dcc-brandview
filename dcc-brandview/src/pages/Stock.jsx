@@ -226,7 +226,8 @@ export default function Stock({ ctx }) {
   const [lim, setLim] = useState(60);
   const [open, setOpen] = useState(null);
   const [dlBusy, setDlBusy] = useState(false);
-  const closeTruck = () => { try { localStorage.setItem('truckSeen3', '1'); } catch { /* storage blocked */ } setTruck(false); };
+  const markSeen = () => { try { localStorage.setItem('truckSeen3', '1'); } catch { /* storage blocked */ } };
+  const closeTruck = () => { markSeen(); setTruck(false); };
   const scopeBrand = ctx.isAdmin ? ctx.brand : ctx.myBrandId;           // admin: chosen brand (or all) | brand user: own brand
   const brandKey = (ctx.brands || []).map((b) => b.id).join(',');
   const { data, error, loading, reload } = useLoad(() => fetchStock(scopeBrand, ctx.isAdmin, (ctx.brands || []).map((b) => b.id)), [scopeBrand, ctx.isAdmin, brandKey]);
@@ -326,16 +327,15 @@ export default function Stock({ ctx }) {
     ];
     body = (
       <>
-        {hero([[items.length, 'items'], [locs.length, 'warehouses'], [cc('out') + (cnt.critical || 0), 'need reorder']], tilePool)}
-        {tabs}
-        {truck && (
-          <TruckStage onClose={closeTruck} options={[
+        {truck ? (
+          <TruckStage onDone={markSeen} onClose={closeTruck} options={[
             { label: 'Stock', icon: 'stock', value: items.length, onClick: () => { setBand('all'); setTab('stock'); closeTruck(); } },
             { label: 'Out of stock', icon: 'out', value: cc('out'), onClick: () => { setBand('out'); setTab('stock'); closeTruck(); } },
             { label: 'Critical', icon: 'critical', value: cnt.critical || 0, onClick: () => { setBand('critical'); setTab('stock'); closeTruck(); } },
             { label: 'Warehouses', icon: 'wh', value: locs.length, onClick: () => { setTab('wh'); closeTruck(); } },
           ]} />
-        )}
+        ) : hero([[items.length, 'items'], [locs.length, 'warehouses'], [cc('out') + (cnt.critical || 0), 'need reorder']], tilePool)}
+        {tabs}
         <div className="sk-fbar">
           {groups.length > 1 && <Sel value={grp} onChange={setGrp} label="Brand" opts={[['', 'All brands'], ...groups]} />}
           <Sel value={lvl} onChange={setLvl} label="Show" opts={[['oc', 'Out + Critical'], ['out', 'Out only'], ['critical', 'Critical only'], ['ocl', 'Out, Critical + Low']]} />
