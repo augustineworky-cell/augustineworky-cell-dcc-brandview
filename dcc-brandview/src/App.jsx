@@ -70,7 +70,7 @@ export default function App() {
   const [brands, setBrands] = useState([]);
   const [brandId, setBrandId] = useState(null);
   const [page, setPage] = useState(pageFromHash());
-  const [stockVisit, setStockVisit] = useState(0);   // each click on Stock replays the truck
+  const [stockVisit, setStockVisit] = useState(0);   // each click on Stock or Sales replays its clip
   const [toast, setToast] = useState(null);
   const [invSearch, setInvSearch] = useState('');
   const theme = 'light';   // BrandView is white-only (dark theme removed Nov 2026)
@@ -116,7 +116,7 @@ export default function App() {
   // which tab each person opens (shown in Admin → Activity)
   useEffect(() => { if (profile && profile.user_id) logActivity('view', { page }); }, [page, profile && profile.user_id]);
 
-  const go = (p) => { if (p === 'stock') setStockVisit((v) => v + 1); window.location.hash = '/' + p; setPage(p); window.scrollTo({ top: 0 }); };
+  const go = (p) => { if (p === 'stock' || p === 'report') setStockVisit((v) => v + 1); window.location.hash = '/' + p; setPage(p); window.scrollTo({ top: 0 }); };
   const signOut = async () => { await supabase.auth.signOut(); setProfile(null); setBrands([]); setBrandId(null); };
 
   if (configMissing) return <Notice title="Not connected yet" text="Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in Vercel (Settings → Environment Variables) and redeploy." />;
@@ -148,7 +148,7 @@ export default function App() {
       {view === 'products' && <Products ctx={ctx} />}
       {view === 'outlets' && <Outlets ctx={ctx} />}
       {view === 'invoices' && <Invoices ctx={ctx} />}
-      {view === 'report' && <SalesReport ctx={ctx} />}
+      {view === 'report' && <SalesReport ctx={ctx} visit={stockVisit} />}
       {view === 'po' && <Appointments ctx={ctx} />}
       {view === 'stock' && <Stock ctx={ctx} visit={stockVisit} />}
       {view === 'admin' && <Admin ctx={ctx} />}

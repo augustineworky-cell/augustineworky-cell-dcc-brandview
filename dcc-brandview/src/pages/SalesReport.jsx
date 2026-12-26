@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import * as XLSX from 'xlsx';
 import { supabase, rpc, logActivity } from '../supabase.js';
 import { rs, inr, iso, presetRange, fmtD, daysBetween } from '../lib/format.js';
 import { fetchAllLines, fetchDocLinks, downloadMasterXlsx, buildMasterSheet } from '../lib/tally.js';
 import { downloadSalesTrendXlsx } from '../lib/salesTrendExcel.js';
+import TruckStage from '../components/TruckStage.jsx';
 import { useLoad, LoadingCard, Empty, ErrorState, Icon, Count } from '../components/ui.jsx';
 import { Freshness } from '../components/SyncInfo.jsx';
 import { trackDownload } from '../components/DownloadProgress.jsx';
@@ -36,7 +37,9 @@ function weekRanges(key) {
   return out;
 }
 
-export default function SalesReport({ ctx }) {
+export default function SalesReport({ ctx, visit }) {
+  const [intro, setIntro] = useState(true);       // shop clip plays each time Sales report is opened
+  useEffect(() => { setIntro(true); }, [visit]);
   const now = new Date();
   const [month, setMonth] = useState(ym(now));
   const [measure, setMeasure] = useState('taxable');
@@ -160,7 +163,7 @@ export default function SalesReport({ ctx }) {
     setBusy(false);
   }
   const dl = (
-    <section className="card">
+    <section className="card" id="sr-dl">
       <div className="card-h">
         <div><h2>Download sales data</h2><span className="sub">Line-wise Excel in the master format · pick any dates, product and warehouse (warehouse follows the filter at the top)</span></div>
       </div>
@@ -229,6 +232,19 @@ export default function SalesReport({ ctx }) {
   const topMax = Math.max(1, ...top10.map((g) => g.total));
   const heat = (v) => (v > 0 ? `rgba(94,106,210,${(0.06 + 0.34 * v / R.maxCell).toFixed(3)})` : v < 0 ? 'rgba(242,153,74,0.12)' : 'transparent');
 
+  // only the clip is on the page until the user picks an option
+  const open = (id) => { setIntro(false); setTimeout(() => (id ? document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) : window.scrollTo(0, 0)), 60); };
+  if (intro) return (
+    <main className="page">
+      <TruckStage key={visit} src="/shop-fast.mp4" rate={1} tone="saturate(.7)" dark onClose={() => open()} options={[
+        { label: `${mShort} sales`, icon: 'sales', value: rs(hTotal), onClick: () => open() },
+        { label: 'Top brand', icon: 'brand', value: top.name, onClick: () => open('sr-top') },
+        { label: 'Best week', icon: 'week', value: `Week ${hBestWeek}`, onClick: () => open('sr-week') },
+        { label: 'Sales data', icon: 'download', value: 'Download', onClick: () => open('sr-dl') },
+      ]} />
+    </main>
+  );
+
   return (
     <main className="page">
       {head}
@@ -253,7 +269,7 @@ export default function SalesReport({ ctx }) {
 
       {dl}
 
-      <section className="card">
+      <section className="card" id="sr-week">
         <div className="card-h">
           <div><h2>Week wise sales · {mLabel}</h2><span className="sub">Weeks run Sunday to Saturday, same as the SALES TREND sheet · darker cell = higher sales · warehouse filter is at the top</span></div>
         </div>
@@ -318,7 +334,7 @@ export default function SalesReport({ ctx }) {
             </table>
           </div>
         </div>
-        <div className="card">
+        <div className="card" id="sr-top">
           <div className="card-h"><h2>{multi ? 'Top lines' : 'Top brands'}</h2><span className="sub">{mLabel}</span></div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {top10.map((g, i) => (
