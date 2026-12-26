@@ -212,8 +212,8 @@ const HERO = {
 /* ============================================================ */
 export default function Stock({ ctx }) {
   const [tab, setTab] = useState('dash');
-  // full-screen truck intro: once a day, "Truck view" replays it
-  const [truck, setTruck] = useState(() => { try { return localStorage.getItem('truckSeen2') !== new Date().toDateString(); } catch { return true; } });
+  // full-screen truck intro: once per login (App.jsx clears the flag on sign-out), "Truck view" replays it
+  const [truck, setTruck] = useState(() => { try { return !localStorage.getItem('truckSeen3'); } catch { return true; } });
   const [lead, setLead] = useState(7);
   const [grp, setGrp] = useState('');           // brand (only useful for admins)
   const [lvl, setLvl] = useState('oc');
@@ -226,7 +226,7 @@ export default function Stock({ ctx }) {
   const [lim, setLim] = useState(60);
   const [open, setOpen] = useState(null);
   const [dlBusy, setDlBusy] = useState(false);
-  const closeTruck = () => { try { localStorage.setItem('truckSeen2', new Date().toDateString()); } catch { /* storage blocked */ } setTruck(false); };
+  const closeTruck = () => { try { localStorage.setItem('truckSeen3', '1'); } catch { /* storage blocked */ } setTruck(false); };
   const scopeBrand = ctx.isAdmin ? ctx.brand : ctx.myBrandId;           // admin: chosen brand (or all) | brand user: own brand
   const brandKey = (ctx.brands || []).map((b) => b.id).join(',');
   const { data, error, loading, reload } = useLoad(() => fetchStock(scopeBrand, ctx.isAdmin, (ctx.brands || []).map((b) => b.id)), [scopeBrand, ctx.isAdmin, brandKey]);

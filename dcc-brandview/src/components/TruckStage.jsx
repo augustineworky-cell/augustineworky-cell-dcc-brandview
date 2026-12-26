@@ -21,7 +21,10 @@ const CSS = `
 .tk-card b{display:block;font-size:24px;line-height:1.1;font-weight:600}
 .tk-card small{font-size:12px;letter-spacing:.04em}
 .tk-top{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;padding:9px 18px;border-radius:12px}
-@keyframes tk-up{from{opacity:0;translate:0 28px}}
+@keyframes tk-up{0%{opacity:0;translate:0 -36px;scale:.7;filter:blur(8px)}70%{scale:1.06}}
+.tk-row.above{bottom:56.5%}
+@media(max-aspect-ratio:1/1){.tk-row.above{position:fixed;bottom:calc(5vh + env(safe-area-inset-bottom,0px))}}
+@media(max-height:500px){.tk-card{padding:8px 12px;min-width:120px}.tk-card b{font-size:18px}}
 `;
 
 export default function TruckStage({ options, onClose }) {
@@ -45,11 +48,9 @@ export default function TruckStage({ options, onClose }) {
     <div className={'tk' + (bye ? ' bye' : '')}>
       <style>{CSS}</style>
       <div className="tk-box">
-        <video ref={video} src="/truck-fast.mp4" muted playsInline preload="auto" onError={onClose} onEnded={() => setInside(true)}
+        <video ref={video} src="/truck-cut.mp4" muted playsInline preload="auto" onError={onClose} onEnded={() => setInside(true)}
           onTimeUpdate={(e) => { if (e.target.duration - e.target.currentTime < 0.35) setInside(true); }} />
-      </div>
-      <button className="tk-glass tk-top" onClick={() => leave(onClose)}>Dashboard</button>
-      <div className="tk-row">
+      <div className={'tk-row' + (inside ? ' above' : '')}>
         {!inside && <button className="tk-glass tk-card" style={{ minWidth: 0, justifyContent: 'center' }} onClick={skip}>Skip</button>}
         {inside && options.map((o, i) => (
           <button key={o.label} className="tk-glass tk-card" style={{ animationDelay: i * 0.08 + 's' }} onClick={() => leave(o.onClick)}>
@@ -58,6 +59,8 @@ export default function TruckStage({ options, onClose }) {
           </button>
         ))}
       </div>
+      </div>
+      <button className="tk-glass tk-top" onClick={() => leave(onClose)}>Dashboard</button>
     </div>,
     document.body
   );
