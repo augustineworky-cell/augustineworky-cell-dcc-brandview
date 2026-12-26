@@ -70,6 +70,7 @@ export default function App() {
   const [brands, setBrands] = useState([]);
   const [brandId, setBrandId] = useState(null);
   const [page, setPage] = useState(pageFromHash());
+  const [stockVisit, setStockVisit] = useState(0);   // each click on Stock replays the truck
   const [toast, setToast] = useState(null);
   const [invSearch, setInvSearch] = useState('');
   const theme = 'light';   // BrandView is white-only (dark theme removed Nov 2026)
@@ -85,7 +86,7 @@ export default function App() {
     supabase.auth.getSession().then(({ data }) => { if (!data.session) localStorage.setItem('dcc_go_overview', '1'); setSession(data.session); });
     const { data } = supabase.auth.onAuthStateChange((event, s) => {
       if (event === 'PASSWORD_RECOVERY') setRecovery(true);
-      if (event === 'SIGNED_OUT') { localStorage.setItem('dcc_go_overview', '1'); localStorage.removeItem('truckSeen3'); }
+      if (event === 'SIGNED_OUT') localStorage.setItem('dcc_go_overview', '1');
       if (event === 'SIGNED_IN' && s && localStorage.getItem('dcc_go_overview')) { localStorage.removeItem('dcc_go_overview'); window.location.hash = '/overview'; setPage('overview'); }
       setSession(s);
     });
@@ -115,8 +116,8 @@ export default function App() {
   // which tab each person opens (shown in Admin → Activity)
   useEffect(() => { if (profile && profile.user_id) logActivity('view', { page }); }, [page, profile && profile.user_id]);
 
-  const go = (p) => { window.location.hash = '/' + p; setPage(p); window.scrollTo({ top: 0 }); };
-  const signOut = async () => { try { localStorage.removeItem('truckSeen3'); } catch { /* storage blocked */ } await supabase.auth.signOut(); setProfile(null); setBrands([]); setBrandId(null); };
+  const go = (p) => { if (p === 'stock') setStockVisit((v) => v + 1); window.location.hash = '/' + p; setPage(p); window.scrollTo({ top: 0 }); };
+  const signOut = async () => { await supabase.auth.signOut(); setProfile(null); setBrands([]); setBrandId(null); };
 
   if (configMissing) return <Notice title="Not connected yet" text="Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in Vercel (Settings → Environment Variables) and redeploy." />;
   if (recovery && session) return <SetPassword done={() => { setRecovery(false); notify('Password updated'); }} />;
@@ -149,7 +150,7 @@ export default function App() {
       {view === 'invoices' && <Invoices ctx={ctx} />}
       {view === 'report' && <SalesReport ctx={ctx} />}
       {view === 'po' && <Appointments ctx={ctx} />}
-      {view === 'stock' && <Stock ctx={ctx} />}
+      {view === 'stock' && <Stock ctx={ctx} visit={stockVisit} />}
       {view === 'admin' && <Admin ctx={ctx} />}
       {view === 'sfa' && <SfaTally ctx={ctx} />}
       <TabBar page={view} go={go} isAdmin={isAdmin} />

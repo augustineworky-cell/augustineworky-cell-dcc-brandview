@@ -210,10 +210,9 @@ const HERO = {
 };
 
 /* ============================================================ */
-export default function Stock({ ctx }) {
+export default function Stock({ ctx, visit }) {
   const [tab, setTab] = useState('dash');
-  // full-screen truck intro: once per login (App.jsx clears the flag on sign-out), "Truck view" replays it
-  const [truck, setTruck] = useState(() => { try { return !localStorage.getItem('truckSeen3'); } catch { return true; } });
+  const [truck, setTruck] = useState(true);       // truck clip plays each time Stock is opened
   const [lead, setLead] = useState(7);
   const [grp, setGrp] = useState('');           // brand (only useful for admins)
   const [lvl, setLvl] = useState('oc');
@@ -226,8 +225,8 @@ export default function Stock({ ctx }) {
   const [lim, setLim] = useState(60);
   const [open, setOpen] = useState(null);
   const [dlBusy, setDlBusy] = useState(false);
-  const markSeen = () => { try { localStorage.setItem('truckSeen3', '1'); } catch { /* storage blocked */ } };
-  const closeTruck = () => { markSeen(); setTruck(false); };
+  const closeTruck = () => setTruck(false);
+  useEffect(() => { setTruck(true); setTab('dash'); }, [visit]);   // Stock clicked again while already here
   const scopeBrand = ctx.isAdmin ? ctx.brand : ctx.myBrandId;           // admin: chosen brand (or all) | brand user: own brand
   const brandKey = (ctx.brands || []).map((b) => b.id).join(',');
   const { data, error, loading, reload } = useLoad(() => fetchStock(scopeBrand, ctx.isAdmin, (ctx.brands || []).map((b) => b.id)), [scopeBrand, ctx.isAdmin, brandKey]);
@@ -327,7 +326,7 @@ export default function Stock({ ctx }) {
     ];
     // while the truck view is up, nothing else is on the page until the user picks an option
     body = truck ? (
-      <TruckStage onDone={markSeen} onClose={closeTruck} options={[
+      <TruckStage key={visit} onClose={closeTruck} options={[
         { label: 'Stock', icon: 'stock', value: items.length, onClick: () => { setBand('all'); setTab('stock'); closeTruck(); } },
         { label: 'Out of stock', icon: 'out', value: cc('out'), onClick: () => { setBand('out'); setTab('stock'); closeTruck(); } },
         { label: 'Critical', icon: 'critical', value: cnt.critical || 0, onClick: () => { setBand('critical'); setTab('stock'); closeTruck(); } },

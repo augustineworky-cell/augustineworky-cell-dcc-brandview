@@ -27,14 +27,15 @@ const CSS = `
 @keyframes tk-up{0%{opacity:0;translate:0 -30px;scale:.7;filter:blur(8px)}70%{scale:1.05}}
 `;
 
-export default function TruckStage({ options, onDone, onClose }) {
+export default function TruckStage({ options, onClose }) {
   const video = useRef(null);
   const [inside, setInside] = useState(false);
-  const arrive = () => { setInside(true); onDone(); };
+  const arrive = () => setInside(true);
 
   useEffect(() => {
     const v = video.current;
     v.muted = true;
+    v.defaultPlaybackRate = v.playbackRate = 1.3;   // about 3 seconds
     v.play()?.catch((e) => { if (e.name === 'NotAllowedError') onClose(); });
   }, []);
 
