@@ -1,62 +1,62 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-/* Full-screen Stock intro: one video. Plays to the open doors, waits, then goes inside to the crates. */
-const DOORS = 6.0;                              // seconds: doors fully open
-const CRATES = [32.2, 45.3, 57.5];              // left edge (%) of the three stacks in the last frame
-const pill = { background: '#111', color: '#fff', border: '1px solid #fff5', borderRadius: 999, padding: '10px 20px', cursor: 'pointer' };
+/* Full-screen Stock intro: one fast video straight into the truck, then glass options. */
+const ICONS = {
+  stock: 'M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9',
+  out: 'M12 3a9 9 0 100 18 9 9 0 000-18zM5.6 5.6l12.8 12.8',
+  critical: 'M12 4l9 16H3zM12 10v4M12 17v.5',
+  wh: 'M3 20V9l9-5 9 5v11M7 20v-7h10v7M7 16.500h10'
+};
+const CSS = `
+.tk{position:fixed;inset:0;z-index:80;background:#111;display:grid;place-items:center;transition:opacity .3s,transform .3s}
+.tk.bye{opacity:0;transform:scale(1.06)}
+.tk-box{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9}
+.tk-box video{position:absolute;inset:0;width:100%;height:100%}
+.tk-glass{color:#fff;background:rgba(20,24,28,.22);border:1px solid rgba(255,255,255,.4);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);text-shadow:0 1px 4px #0008;cursor:pointer;transition:background .2s,transform .2s}
+.tk-glass:hover,.tk-glass:focus-visible{background:rgba(255,255,255,.22);transform:translateY(-4px)}
+.tk-row{position:absolute;left:0;right:0;bottom:calc(5vh + env(safe-area-inset-bottom,0px));display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:0 12px}
+.tk-card{display:flex;align-items:center;gap:12px;padding:14px 20px;border-radius:18px;min-width:158px;text-align:left;animation:tk-up .45s cubic-bezier(.2,.8,.2,1) both}
+.tk-card svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.tk-card b{display:block;font-size:24px;line-height:1.1;font-weight:600}
+.tk-card small{font-size:12px;letter-spacing:.04em}
+.tk-top{position:absolute;top:calc(14px + env(safe-area-inset-top,0px));right:14px;padding:9px 18px;border-radius:12px}
+@keyframes tk-up{from{opacity:0;translate:0 28px}}
+`;
 
 export default function TruckStage({ options, onClose }) {
   const video = useRef(null);
-  const [step, setStep] = useState('arrive');   // arrive → doors → enter → inside
-  const [tall, setTall] = useState(() => window.matchMedia('(max-aspect-ratio: 1/1)').matches);
+  const [inside, setInside] = useState(false);
+  const [bye, setBye] = useState(false);
+  const leave = (action) => { setBye(true); setTimeout(action, 300); };
 
   useEffect(() => {
     const old = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const m = window.matchMedia('(max-aspect-ratio: 1/1)');
-    const change = () => setTall(m.matches);
-    m.addEventListener('change', change);
     const v = video.current;
     v.muted = true;
     v.play()?.catch((e) => { if (e.name === 'NotAllowedError') onClose(); });
-    return () => { document.body.style.overflow = old; m.removeEventListener('change', change); };
+    return () => { document.body.style.overflow = old; };
   }, []);
 
-  useEffect(() => {
-    if (step !== 'arrive') return undefined;
-    let id;
-    const watch = () => {
-      const v = video.current;
-      if (v.currentTime >= DOORS) { v.pause(); setStep('doors'); } else id = requestAnimationFrame(watch);
-    };
-    id = requestAnimationFrame(watch);
-    return () => cancelAnimationFrame(id);
-  }, [step]);
-
-  const enter = () => { setStep('enter'); video.current.play()?.catch(() => {}); };
-  const skip = () => { const v = video.current; v.pause(); if (v.duration) v.currentTime = v.duration - 0.05; setStep('inside'); };
-  const inside = step === 'inside';
+  const skip = () => { const v = video.current; v.pause(); if (v.duration) v.currentTime = v.duration - 0.05; setInside(true); };
 
   return createPortal(
-    <div style={{ position: 'fixed', inset: 0, zIndex: 80, background: '#111', display: 'grid', placeItems: 'center' }}>
-      <div style={{ position: 'relative', width: 'min(100vw, 177.78vh)', aspectRatio: '16 / 9' }}>
-        <video ref={video} src="/truck-story.mp4" muted playsInline preload="auto" onEnded={() => setStep('inside')} onError={onClose}
-          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }} />
-        {inside && !tall && options.map((o, i) => (
-          <button key={o.label} onClick={o.onClick} aria-label={o.label + ': ' + o.value}
-            style={{ position: 'absolute', left: CRATES[i] + '%', top: '27%', width: '10.2%', height: '55%', background: 'none', border: 0, padding: 0, cursor: 'pointer', display: 'flex', justifyContent: 'center', alignItems: 'flex-start' }}>
-            <span style={{ background: '#fff', color: '#111', borderRadius: 12, padding: '6px 10px', boxShadow: '0 6px 18px #0006', fontSize: 'clamp(10px, 1vw, 14px)' }}>
-              <b style={{ display: 'block', fontSize: '2em', color: o.color }}>{o.value}</b>{o.label}
-            </span>
+    <div className={'tk' + (bye ? ' bye' : '')}>
+      <style>{CSS}</style>
+      <div className="tk-box">
+        <video ref={video} src="/truck-fast.mp4" muted playsInline preload="auto" onError={onClose} onEnded={() => setInside(true)}
+          onTimeUpdate={(e) => { if (e.target.duration - e.target.currentTime < 0.35) setInside(true); }} />
+      </div>
+      <button className="tk-glass tk-top" onClick={() => leave(onClose)}>Dashboard</button>
+      <div className="tk-row">
+        {!inside && <button className="tk-glass tk-card" style={{ minWidth: 0, justifyContent: 'center' }} onClick={skip}>Skip</button>}
+        {inside && options.map((o, i) => (
+          <button key={o.label} className="tk-glass tk-card" style={{ animationDelay: i * 0.08 + 's' }} onClick={() => leave(o.onClick)}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[o.icon]} /></svg>
+            <span><b>{o.value}</b><small>{o.label}</small></span>
           </button>
         ))}
-      </div>
-      <div style={{ position: 'absolute', bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))', display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10, padding: '0 12px' }}>
-        {inside && tall && options.map((o) => <button key={o.label} style={pill} onClick={o.onClick}>{o.label} · {o.value}</button>)}
-        {step === 'doors' && <button style={{ ...pill, background: '#fff', color: '#111' }} onClick={enter}>Enter truck</button>}
-        {!inside && <button style={pill} onClick={skip}>Skip</button>}
-        <button style={pill} onClick={onClose}>Dashboard</button>
       </div>
     </div>,
     document.body

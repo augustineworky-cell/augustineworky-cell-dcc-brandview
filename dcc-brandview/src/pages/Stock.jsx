@@ -213,7 +213,7 @@ const HERO = {
 export default function Stock({ ctx }) {
   const [tab, setTab] = useState('dash');
   // full-screen truck intro: once a day, "Truck view" replays it
-  const [truck, setTruck] = useState(() => { try { return localStorage.getItem('truckSeen') !== new Date().toDateString(); } catch { return true; } });
+  const [truck, setTruck] = useState(() => { try { return localStorage.getItem('truckSeen2') !== new Date().toDateString(); } catch { return true; } });
   const [lead, setLead] = useState(7);
   const [grp, setGrp] = useState('');           // brand (only useful for admins)
   const [lvl, setLvl] = useState('oc');
@@ -226,7 +226,7 @@ export default function Stock({ ctx }) {
   const [lim, setLim] = useState(60);
   const [open, setOpen] = useState(null);
   const [dlBusy, setDlBusy] = useState(false);
-  const closeTruck = () => { try { localStorage.setItem('truckSeen', new Date().toDateString()); } catch { /* storage blocked */ } setTruck(false); };
+  const closeTruck = () => { try { localStorage.setItem('truckSeen2', new Date().toDateString()); } catch { /* storage blocked */ } setTruck(false); };
   const scopeBrand = ctx.isAdmin ? ctx.brand : ctx.myBrandId;           // admin: chosen brand (or all) | brand user: own brand
   const brandKey = (ctx.brands || []).map((b) => b.id).join(',');
   const { data, error, loading, reload } = useLoad(() => fetchStock(scopeBrand, ctx.isAdmin, (ctx.brands || []).map((b) => b.id)), [scopeBrand, ctx.isAdmin, brandKey]);
@@ -330,9 +330,10 @@ export default function Stock({ ctx }) {
         {tabs}
         {truck && (
           <TruckStage onClose={closeTruck} options={[
-            { label: 'Out of stock', value: cc('out'), color: BAND.out[1], onClick: () => { setBand('out'); setTab('stock'); closeTruck(); } },
-            { label: 'Critical', value: cnt.critical || 0, color: BAND.critical[1], onClick: () => { setBand('critical'); setTab('stock'); closeTruck(); } },
-            { label: 'Warehouses', value: locs.length, color: '#0f172a', onClick: () => { setTab('wh'); closeTruck(); } },
+            { label: 'Stock', icon: 'stock', value: items.length, onClick: () => { setBand('all'); setTab('stock'); closeTruck(); } },
+            { label: 'Out of stock', icon: 'out', value: cc('out'), onClick: () => { setBand('out'); setTab('stock'); closeTruck(); } },
+            { label: 'Critical', icon: 'critical', value: cnt.critical || 0, onClick: () => { setBand('critical'); setTab('stock'); closeTruck(); } },
+            { label: 'Warehouses', icon: 'wh', value: locs.length, onClick: () => { setTab('wh'); closeTruck(); } },
           ]} />
         )}
         <div className="sk-fbar">
