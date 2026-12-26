@@ -8,9 +8,9 @@ const ICONS = {
   wh: 'M3 20V9l9-5 9 5v11M7 20v-7h10v7M7 16.500h10'
 };
 const CSS = `
-.tk{position:relative;margin-bottom:22px;container-type:inline-size}
+.tk{position:relative;width:min(100%,calc((100vh - 130px) * 16 / 9));margin:0 auto 22px;container-type:inline-size}
 .tk-box{position:relative;border-radius:20px;overflow:hidden;background:#fff;border:1px solid #e6e8ee;box-shadow:0 10px 30px #0f172a14;animation:tk-in .35s ease both}
-.tk-box video{display:block;width:100%;aspect-ratio:16/9;max-height:calc(100vh - 150px);object-fit:cover;filter:saturate(.35) brightness(1.06)}
+.tk-box video{display:block;width:100%;aspect-ratio:16/9;filter:saturate(.35) brightness(1.06)}
 .tk-glass{color:#fff;background:rgba(20,24,28,.28);border:1px solid rgba(255,255,255,.4);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);cursor:pointer;transition:background .2s,transform .2s}
 .tk-glass:hover,.tk-glass:focus-visible{background:rgba(15,23,42,.6);transform:translateY(-4px)}
 .tk-row{position:absolute;left:0;right:0;bottom:57%;display:flex;justify-content:center;gap:1cqw}
@@ -18,7 +18,7 @@ const CSS = `
 .tk-card svg{width:2cqw;height:2cqw;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 .tk-card b{display:block;font-size:max(16px,1.9cqw);line-height:1.1}
 .tk-card small{font-size:max(11px,.95cqw)}
-.tk-skip{position:absolute;right:14px;bottom:14px;padding:8px 16px;border-radius:12px}
+.tk-skip{position:absolute;bottom:14px;padding:8px 16px;border-radius:12px}
 @container (max-width:640px){
 .tk-row{position:static;display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .tk-row .tk-card{background:#fff;color:#0f172a;border-color:#e6e8ee;padding:12px;gap:10px}
@@ -46,7 +46,8 @@ export default function TruckStage({ options, onDone, onClose }) {
       <div className="tk-box">
         <video ref={video} src="/truck-cut.mp4" muted playsInline preload="auto" onError={onClose} onEnded={arrive}
           onTimeUpdate={(e) => { if (!inside && e.target.duration - e.target.currentTime < 0.35) arrive(); }} />
-        {!inside && <button className="tk-glass tk-skip" onClick={skip}>Skip</button>}
+        {!inside && <button className="tk-glass tk-skip" style={{ right: 14 }} onClick={skip}>Skip</button>}
+        <button className="tk-glass tk-skip" style={{ left: 14 }} onClick={onClose}>Dashboard</button>
       </div>
       {inside && (
         <div className="tk-row">

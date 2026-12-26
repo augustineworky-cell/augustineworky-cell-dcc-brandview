@@ -299,8 +299,8 @@ export default function Stock({ ctx }) {
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}><Ic d={d} s={16} />{l}</button>
         ))}
       </div>
-      <button className="sk-btn dark" disabled={dlBusy || !data || !data.rows.length} onClick={download}>{dlBusy ? <span className="spinner" /> : Icon.download()} {Icon.download()} {dlBusy ? 'Preparing…' : 'Download Excel'}</button>
-      <button className="sk-btn dark" onClick={() => { setTab('dash'); setTruck(true); }}>Truck view</button>
+      <button className="sk-btn dark" disabled={dlBusy || !data || !data.rows.length} onClick={download}>{dlBusy ? <span className="spinner" /> : Icon.download()} {dlBusy ? 'Preparing…' : 'Download Excel'}</button>
+      <button className="sk-btn dark" onClick={() => { setTab('dash'); setTruck(true); window.scrollTo(0, 0); }}>Truck view</button>
     </div>
   );
 
@@ -325,16 +325,17 @@ export default function Stock({ ctx }) {
       ['Items tracked', items.length, '#0f172a'], ['In stock', cnt.instock, BAND.healthy[1]], ['Out of stock', cc('out'), BAND.out[1]],
       ['Critical', cnt.critical || 0, BAND.critical[1]], ['Low', cnt.low || 0, BAND.low[1]], ['Negative', cnt.neg, cnt.neg ? BAND.out[1] : '#0f172a']
     ];
-    body = (
+    // while the truck view is up, nothing else is on the page until the user picks an option
+    body = truck ? (
+      <TruckStage onDone={markSeen} onClose={closeTruck} options={[
+        { label: 'Stock', icon: 'stock', value: items.length, onClick: () => { setBand('all'); setTab('stock'); closeTruck(); } },
+        { label: 'Out of stock', icon: 'out', value: cc('out'), onClick: () => { setBand('out'); setTab('stock'); closeTruck(); } },
+        { label: 'Critical', icon: 'critical', value: cnt.critical || 0, onClick: () => { setBand('critical'); setTab('stock'); closeTruck(); } },
+        { label: 'Warehouses', icon: 'wh', value: locs.length, onClick: () => { setTab('wh'); closeTruck(); } },
+      ]} />
+    ) : (
       <>
-        {truck ? (
-          <TruckStage onDone={markSeen} onClose={closeTruck} options={[
-            { label: 'Stock', icon: 'stock', value: items.length, onClick: () => { setBand('all'); setTab('stock'); closeTruck(); } },
-            { label: 'Out of stock', icon: 'out', value: cc('out'), onClick: () => { setBand('out'); setTab('stock'); closeTruck(); } },
-            { label: 'Critical', icon: 'critical', value: cnt.critical || 0, onClick: () => { setBand('critical'); setTab('stock'); closeTruck(); } },
-            { label: 'Warehouses', icon: 'wh', value: locs.length, onClick: () => { setTab('wh'); closeTruck(); } },
-          ]} />
-        ) : hero([[items.length, 'items'], [locs.length, 'warehouses'], [cc('out') + (cnt.critical || 0), 'need reorder']], tilePool)}
+        {hero([[items.length, 'items'], [locs.length, 'warehouses'], [cc('out') + (cnt.critical || 0), 'need reorder']], tilePool)}
         {tabs}
         <div className="sk-fbar">
           {groups.length > 1 && <Sel value={grp} onChange={setGrp} label="Brand" opts={[['', 'All brands'], ...groups]} />}
