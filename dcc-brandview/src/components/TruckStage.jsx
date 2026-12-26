@@ -33,7 +33,7 @@ const CSS = `
 @keyframes tk-up{0%{opacity:0;translate:0 -30px;scale:.7;filter:blur(8px)}70%{scale:1.05}}
 `;
 
-export default function TruckStage({ options, onClose, src = '/truck-cut.mp4', rate = 1.3, tone = 'saturate(.35) brightness(1.06)', dark = false }) {
+export default function TruckStage({ options, onClose, src = '/truck-cut.mp4', rate = 1.3, tone = 'saturate(.35) brightness(1.06)', dark = false, rowAt }) {
   const video = useRef(null);
   const [inside, setInside] = useState(false);
   const arrive = () => setInside(true);
@@ -57,7 +57,7 @@ export default function TruckStage({ options, onClose, src = '/truck-cut.mp4', r
         <button className="tk-glass tk-skip" style={{ left: 14 }} onClick={onClose}>Dashboard</button>
       </div>
       {inside && (
-        <div className="tk-row">
+        <div className="tk-row" style={rowAt ? { bottom: rowAt } : undefined}>
           {options.map((o, i) => (
             <button key={o.label} className="tk-glass tk-card" style={{ animationDelay: i * 0.08 + 's' }} onClick={o.onClick}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[o.icon]} /></svg>

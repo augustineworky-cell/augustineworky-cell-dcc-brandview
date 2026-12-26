@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase, logActivity } from '../supabase.js';
 import { inr, iso, daysBetween } from '../lib/format.js';
 import { downloadPoXlsx, poTitle } from '../lib/poExcel.js';
+import TruckStage from '../components/TruckStage.jsx';
 import { useLoad, LoadingCard, Empty, ErrorState, Icon, Count } from '../components/ui.jsx';
 import { Freshness } from '../components/SyncInfo.jsx';
 import { trackDownload } from '../components/DownloadProgress.jsx';
@@ -98,7 +99,9 @@ const CSS = `
 const Ic = ({ d, s = 14 }) => <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 const I = { warn: 'M12 3l9 16H3L12 3zM12 10v4M12 17v.5', cal: 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', clock: 'M12 4a8 8 0 100 16 8 8 0 000-16zM12 8v4l3 2', trend: 'M3 17l6-6 4 4 8-8', chat: 'M4 5h16v11H9l-5 4z', check: 'M5 12l5 5 9-10', sync: 'M20 11a8 8 0 10-2 6M20 4v7h-7' };
 
-export default function Appointments({ ctx }) {
+export default function Appointments({ ctx, visit }) {
+  const [intro, setIntro] = useState(true);       // dock clip plays each time PO & Appointments is opened
+  useEffect(() => { setIntro(true); }, [visit]);
   const [status, setStatus] = useState('open');
   const [loc, setLoc] = useState(null);
   const [q, setQ] = useState('');
@@ -228,6 +231,20 @@ export default function Appointments({ ctx }) {
     if (g.days <= 7) return <span className="dp-tg w"><Ic d={I.clock} />Expires in {g.days}d · {dmy(g.exp)}</span>;
     return <span className="dp-tg g"><Ic d={I.check} />On track · {g.days}d left</span>;
   };
+  // only the clip is on the page until the user picks an option
+  const show = (change) => { setIntro(false); change?.(); setTimeout(() => (change ? document.getElementById('po-list')?.scrollIntoView({ behavior: 'smooth' }) : window.scrollTo(0, 0)), 60); };
+  if (intro) return (
+    <main className="page">
+      <style>{CSS}</style>
+      <TruckStage key={visit} src="/po-fast.mp4" rate={1} tone="saturate(.7)" dark rowAt="84%" onClose={() => show()} options={[
+        { label: status === 'closed' ? 'Closed POs' : status ? 'Open POs' : 'All POs', icon: 'stock', value: inr(T.pos), onClick: () => show() },
+        { label: 'Appointments', icon: 'week', value: S.sched, onClick: () => show(() => setChip(null)) },
+        { label: 'Expired', icon: 'critical', value: S.expired, onClick: () => show(() => setChip('expired')) },
+        { label: 'Dispatched', icon: 'sales', value: pctAll.toFixed(0) + '%', onClick: () => show() },
+        { label: 'Excel', icon: 'download', value: 'Download', onClick: () => { if (!dlBusy) download(); } },
+      ]} />
+    </main>
+  );
   let lastParty = null;
   return (
     <main className="page">
@@ -241,7 +258,7 @@ export default function Appointments({ ctx }) {
       </section>
       <section className="card">
         <div className="card-h">
-          <div><h2>Purchase orders ({view.length})</h2><span className="sub">Tap a PO card to view item details and dispatch timeline</span></div>
+          <div><h2 id="po-list" style={{ scrollMarginTop: 90 }}>Purchase orders ({view.length})</h2><span className="sub">Tap a PO card to view item details and dispatch timeline</span></div>
         </div>
         <div className="dp-bar">
           <button className={'dp-chip' + (chip === 'expired' ? ' red' : '')} onClick={() => setChip(chip === 'expired' ? null : 'expired')}><Ic d={I.warn} />{S.expired} Expired</button>
